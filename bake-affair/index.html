@@ -73,7 +73,7 @@ else if(h.indexOf('manwaar-counter')===0)to='counter';
 else if(h.indexOf('manwaar-table')===0){m=p.match(/^(?:table-)?(\d+)$/);to='table-'+(m?m[1]:'1')}
 if(to)history.replaceState(null,'','/'+location.search+'#'+to);
 /* people picked on the food court (Dine in → 3 people) arrive as ?n=3 */
-try{var q=location.search.match(/[?&]n=(\d{1,2})/),tm=(location.hash||'').match(/table-(\d+)/);if(q&&tm){var nn=Math.max(1,Math.min(8,+q[1]));sessionStorage.setItem('ba_t'+tm[1]+'_seats',String(nn));sessionStorage.setItem('ba_t'+tm[1]+'_ts',String(Date.now()))}}catch(e){}})();</script>
+try{var q=location.search.match(/[?&]n=(\d{1,2})/),tm=(location.hash||'').match(/table-(\d+)/);if(q&&tm){var nn=Math.max(1,Math.min(8,+q[1]));sessionStorage.setItem('ba_t'+tm[1]+'_seats',String(nn));sessionStorage.setItem('ba_t'+tm[1]+'_ts',String(Date.now()));sessionStorage.setItem('ba_asked','1')}}catch(e){}})();</script>
 <script src="/config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="/supa-shim.js"></script>
@@ -2661,7 +2661,7 @@ function renderBill(){
     body=`<h3 id="billH">Your bill is ready</h3><p class="d">Table ${tableNo} · ${esc(B.no)} · ${tm(B.at)}</p>${cp}
     <div class="bl-state"><span class="ring">${svgI('walk')}</span><div><b>Staff are bringing it</b><span>Pay by ${payName(B.mode||payPref)} at your table, or at the counter</span></div></div>
     ${upiHtml(B)}${receiptHtml(B,false)}`;
-    foot=`<button class="big" data-x>OK</button>`;setTimeout(drawQr,0);
+    foot=(paidClaim&&paidClaim.no===B.no)?`<button class="big" data-x>OK</button>`:`<button class="big pay-now" data-bl="paynow">Pay ${rs(B.tot)} now</button>`;setTimeout(drawQr,0);
   }else if(billReq){
     const b=billCalc(S.orders),seen=CTR.rq[tableNo]===billReq.at;
     body=`<h3 id="billH">Bill requested</h3><p class="d">Table ${tableNo} · sent <span id="blago">${ago_(billReq.at)}</span></p>${cp}
@@ -2697,6 +2697,7 @@ bldlg.addEventListener('click',e=>{
   else if(k==='cancel'){billReq=null;tstore.set('billreq',null);linkPush();renderBill();paintBillBtn()}
   else if(k==='tray'){bldlg.close();openTable()}
   else if(k==='fresh'){bldlg.close();freshTable()}
+  else if(k==='paynow'&&CTR.bill&&window.mwPay){const B=CTR.bill;window.mwPay(B.tot,'Bake Affair · Table '+tableNo).then(()=>{paidClaim={no:B.no,at:Date.now(),ok:1};tstore.set('paidclaim',paidClaim);linkPush();renderBill();notify({ic:'paid',kind:'go',t:'Paid '+rs(B.tot),s:'The counter can see it now',src:'',ms:5000})}).catch(()=>{})}
   else if(k==='claim'&&CTR.bill){paidClaim={no:CTR.bill.no,at:Date.now()};tstore.set('paidclaim',paidClaim);linkPush();renderBill();notify({ic:'paid',kind:'go',t:'Told the counter you paid',s:'Staff will check and confirm',src:'',ms:3500})}
 });
 bldlg.addEventListener('close',()=>clearInterval(billTick));
@@ -2918,5 +2919,61 @@ function drawQr(){const el=$('#upiQr');if(!el)return;loadQr().then(()=>{const q=
 </script>
 <div id="ctrRoot"></div>
 <script>if(window.__CTR){document.querySelectorAll('style').forEach(x=>{if(x.id!=='ctrHide')x.disabled=true});const l=document.createElement('link');l.rel='stylesheet';l.href='counter.css';document.head.appendChild(l);const s=document.createElement('script');s.src='counter.js';document.body.appendChild(s)}</script>
+
+<!-- demo payment sheet (same as the food court) -->
+<script>
+/* ===== Manwaar pay-first sheet (demo payment) ===== */
+(function(){
+ const R=n=>'₹'+Math.round(+n||0).toLocaleString('en-IN');
+ const APPS=[['gpay','Google Pay','#4285F4','G'],['phonepe','PhonePe','#5F259F','पे'],['paytm','Paytm','#00BAF2','₹'],['bhim','BHIM UPI','#F37021','U']];
+ window.mwPay=function(amount,label){return new Promise((res,rej)=>{
+  const w=document.createElement('div');w.className='mwpay';
+  w.innerHTML=`<div class="mwp-sh" role="dialog" aria-modal="true" aria-label="Payment"><button class="mwp-x" aria-label="Cancel">✕</button>
+   <div class="mwp-hd"><span class="mwp-lock">🔒</span><small>Secure payment · ${label}</small><b>${R(amount)}</b><em>Pay first · your order goes to the kitchen right after</em></div>
+   <div class="mwp-lbl">Cooking preferences</div><div class="mwp-spice" role="radiogroup">${['Mild','Medium','Spicy'].map((x,i)=>`<button data-sp="${x}" class="${i===1?'on':''}">${['🌶','🌶🌶','🌶🌶🌶'][i]} ${x}</button>`).join('')}</div><div class="mwp-chips">${['Less oil','No onion','No garlic','Less sugar','Jain','Extra crispy'].map(x=>`<button data-nt="${x}">${x}</button>`).join('')}</div><div class="mwp-lbl">Pay with UPI</div><div class="mwp-apps">${APPS.map(a=>`<button data-pm="${a[1]}"><i style="background:${a[2]}">${a[3]}</i><span>${a[1]}</span></button>`).join('')}</div>
+   <div class="mwp-lbl">Other</div><div class="mwp-row"><button data-pm="Card"><i>💳</i><span>Debit / credit card</span><em>›</em></button><button data-pm="UPI ID"><i>@</i><span>Pay by UPI ID</span><em>›</em></button></div>
+   <p class="mwp-note">Demo payment · no money is charged in this prototype</p></div>`;
+  document.body.appendChild(w);requestAnimationFrame(()=>w.classList.add('on'));
+  const close=ok=>{w.classList.remove('on');setTimeout(()=>w.remove(),300);ok?res({note:(sp!=='Medium'||nts.size)?['🌶 '+sp,...nts].join(' · '):''}):rej(new Error('cancel'))};
+  let sp='Medium';const nts=new Set();
+  w.addEventListener('click',e=>{if(e.target===w||e.target.closest('.mwp-x')){close(false);return}
+   const spb=e.target.closest('[data-sp]');if(spb){sp=spb.dataset.sp;w.querySelectorAll('[data-sp]').forEach(x=>x.classList.toggle('on',x===spb));return}
+   const ntb=e.target.closest('[data-nt]');if(ntb){const v=ntb.dataset.nt;nts.has(v)?nts.delete(v):nts.add(v);ntb.classList.toggle('on',nts.has(v));return}
+   const b=e.target.closest('[data-pm]');if(!b)return;const pm=b.dataset.pm;const sh=w.querySelector('.mwp-sh');
+   sh.innerHTML=`<div class="mwp-st"><span class="mwp-spin"></span><b>Waiting for ${pm}…</b><small>Approve ${R(amount)} in your app</small></div>`;
+   setTimeout(()=>{sh.innerHTML=`<div class="mwp-st ok"><span class="mwp-tick"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg></span><b>Paid ${R(amount)}</b><small>via ${pm} · sending to the kitchen…</small>${(()=>{const a=window.mwAd&&window.mwAd('pay');return a?`<a class="mwp-ad" ${a.h?`href="${a.h}"`:''}><span>Sponsored</span><b>${a.t}</b><em>${a.s}</em></a>`:''})()}</div>`;try{navigator.vibrate&&navigator.vibrate([30,40,60])}catch(_){}
+    setTimeout(()=>close(true),2300)},1700)});
+ })};
+})();
+</script>
+<style>
+.mwpay{position:fixed;inset:0;z-index:9000;background:rgba(10,4,6,0);display:flex;align-items:flex-end;justify-content:center;transition:background .3s}
+.mwpay.on{background:rgba(10,4,6,.62)}
+.mwp-sh{position:relative;width:min(520px,100vw);padding:20px 18px calc(18px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;background:radial-gradient(120% 70% at 50% 0%,#8E1B2E,#4A0A16 70%);border-top:2px solid #C9A04A;color:#FFF3DA;transform:translateY(100%);transition:transform .35s cubic-bezier(.2,.8,.2,1);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.mwpay.on .mwp-sh{transform:none}
+.mwp-x{position:absolute;right:14px;top:12px;width:32px;height:32px;border-radius:50%;border:1px solid rgba(227,196,122,.5);background:rgba(255,240,210,.08);color:#EBCB8C;font-size:14px}
+.mwp-hd{display:grid;justify-items:center;text-align:center;gap:2px;margin:4px 0 14px}
+.mwp-lock{font-size:18px}.mwp-hd small{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#E7C27E}
+.mwp-hd b{font:700 40px/1.1 "Cormorant Garamond","Fraunces",Georgia,serif;background:linear-gradient(180deg,#FFE9B0,#E2B556 60%,#B9852E);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mwp-hd em{font-style:normal;font-size:11.5px;color:#F0DDBF}
+.mwp-lbl{font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#E7C27E;margin:10px 2px 8px}
+.mwp-apps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mwp-apps button{display:grid;justify-items:center;gap:6px;padding:12px 4px 10px;border-radius:16px;border:1px solid rgba(227,196,122,.35);background:rgba(255,240,210,.07);color:#FFF3DA;font-size:11px;font-weight:600}
+.mwp-apps i{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:#fff;font:800 15px system-ui;font-style:normal;box-shadow:0 4px 10px rgba(0,0,0,.3)}
+.mwp-row{display:grid;gap:8px}
+.mwp-row button{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;border:1px solid rgba(227,196,122,.35);background:rgba(255,240,210,.07);color:#FFF3DA;font-size:13.5px;font-weight:600;text-align:left}
+.mwp-row i{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(180deg,#F6DE9A,#C9963C);color:#4A0A16;font-style:normal;font-weight:800}
+.mwp-row em{margin-left:auto;font-style:normal;color:#E9C27A;font-size:18px}
+.mwp-apps button:active,.mwp-row button:active{transform:scale(.97)}
+.mwp-note{margin:14px 0 0;text-align:center;font-size:10.5px;color:#D9BE8A;opacity:.85}
+.mwp-st{display:grid;justify-items:center;gap:8px;text-align:center;padding:36px 0 30px}
+.mwp-st b{font:700 24px "Cormorant Garamond",Georgia,serif;color:#FFE7A8}.mwp-st small{font-size:12px;color:#F0DDBF}
+.mwp-spin{width:54px;height:54px;border-radius:50%;border:3px solid rgba(233,194,122,.25);border-top-color:#E9C27A;animation:mwspin .8s linear infinite}
+@keyframes mwspin{to{transform:rotate(360deg)}}
+.mwp-tick svg{width:64px;height:64px;fill:none;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.mwp-tick circle{stroke:#5FD39A;stroke-dasharray:151;stroke-dashoffset:151;animation:mwdraw .6s ease forwards}
+.mwp-tick path{stroke:#5FD39A;stroke-dasharray:40;stroke-dashoffset:40;animation:mwdraw .4s ease .45s forwards}
+@keyframes mwdraw{to{stroke-dashoffset:0}}
+</style>
 </body>
 </html>

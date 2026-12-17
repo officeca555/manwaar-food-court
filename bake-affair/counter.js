@@ -205,7 +205,7 @@ function floorInput(t){if(t.id!=='tNo')return false;const tb=tOf(UI.sel);if(!tb)
 const G=new Map();   /* peer -> {g,at,src} */
 let roomOn=false,room=null;
 let BOOT=true;setTimeout(()=>{BOOT=false},4000);
-function liveTables(){const s=new Map();G.forEach(v=>{if(v.src==='bc'&&Date.now()-v.at>10000)return;if(v.src==='db'&&Date.now()-v.at>60000)return;if(v.src==='relay'&&Date.now()-v.at>15*60e3)return;const g=v.g;const e=s.get(g.t)||{n:0,names:new Set(),tr:0,ph:new Set(),cart:[],cAt:0};if(Array.isArray(g.C)&&v.at>=e.cAt){e.cart=g.C.filter(a=>Array.isArray(a)&&byId[a[0]]).slice(0,20).map(a=>({id:a[0],q:Math.max(1,Math.min(20,a[1]|0)),who:String(a[2]||'').slice(0,14)}));e.cAt=v.at}e.ph.add(String(g.me||v.src+v.at));e.n=Math.max(e.n,+g.n||0);e.tr=Math.max(e.tr,Math.min(99,+g.tr||0));if(g.nm)e.names.add(String(g.nm).slice(0,14));s.set(g.t,e)});return s}
+function liveTables(){const s=new Map();G.forEach(v=>{if(v.src==='bc'&&Date.now()-v.at>10000)return;if(v.src==='db'&&Date.now()-v.at>(String(v.g&&v.g.me||'').slice(0,2)==='fc'?15000:60000))return;if(v.src==='relay'&&Date.now()-v.at>15*60e3)return;const g=v.g;const e=s.get(g.t)||{n:0,names:new Set(),tr:0,ph:new Set(),cart:[],cAt:0};if(Array.isArray(g.C)&&v.at>=e.cAt){e.cart=g.C.filter(a=>Array.isArray(a)&&byId[a[0]]).slice(0,20).map(a=>({id:a[0],q:Math.max(1,Math.min(20,a[1]|0)),who:String(a[2]||'').slice(0,14)}));e.cAt=v.at}e.ph.add(String(g.me||v.src+v.at));e.n=Math.max(e.n,+g.n||0);e.tr=Math.max(e.tr,Math.min(99,+g.tr||0));if(g.nm)e.names.add(String(g.nm).slice(0,14));s.set(g.t,e)});return s}
 const fresh=new Set();let spT=null;function softPaint(){clearTimeout(spT);spT=setTimeout(()=>{if(typeof UI!=='undefined'&&!UI.edit&&!drag){paintTabs();if(UI.view!=='bills')paintMain()}},250)}
 function xReg(id,n,p){id=String(id||'').slice(0,40);if(!id||byId[id]||typeof n!=='string'||!n)return;byId[id]={id,n:n.slice(0,80),p:Math.max(0,Math.round(+p||0)),cat:'Food court',fc:1,tags:[],por:''}}
 function xRegAll(){try{Object.values(D.orders).forEach(o=>(o.L||[]).forEach(l=>{if(!byId[l.id])xReg(l.id,l.n||String(l.id),l.p)}))}catch(e){}}
@@ -229,7 +229,7 @@ function ingest(g,src,peer){
   Object.entries(D.calls).forEach(([k,x])=>{if(x.t===t&&x.me===me&&!x.ack&&(!c||x.at!==+c.at)){delete D.calls[k];changed=true}});
   if(c){const k=t+'|'+me+'|'+c.at;if(!D.calls[k]&&c.k!=='bill'){D.calls[k]={t,me,k:c.k,at:+c.at,seen:Date.now(),ack:0};changed=true;alertStaff('call',t,`Table ${t} · ${NEEDS[c.k]}`,'Tap “On it” so the guest knows')}}
   /* guest says they paid by UPI */
-  if(g.pc&&typeof g.pc.no==='string'){const b=tableBill(t);if(b&&b.no===g.pc.no&&!b.claim){b.claim=+g.pc.at||Date.now();changed=true;alertStaff('bill',t,`Table ${t} says they paid ${rs(b.tot)}`,'Check your UPI app, then confirm')}}
+  if(g.pc&&typeof g.pc.no==='string'){const b=tableBill(t);if(b&&b.no===g.pc.no&&b.status==='sent'&&g.pc.ok){b.claim=+g.pc.at||Date.now();payBill(b,'upi');changed=true;alertStaff('bill',t,`Table ${t} paid ${rs(b.tot)} in the app`,'Payment received · table is done')}else if(b&&b.no===g.pc.no&&!b.claim){b.claim=+g.pc.at||Date.now();changed=true;alertStaff('bill',t,`Table ${t} says they paid ${rs(b.tot)}`,'Check your UPI app, then confirm')}}
   /* bill request */
   const b=g.bill&&typeof g.bill==='object'&&+g.bill.at?g.bill:null;
   if(b){const r=D.breq[t];if(!r||r.at!==+b.at){if(!tableBill(t)){D.breq[t]={at:+b.at,pay:PAYS.some(p=>p[0]===b.pay)?b.pay:'upi',me,seen:Date.now()};changed=true;alertStaff('bill',t,`Table ${t} wants the bill`,`Paying by ${payName(b.pay)} · tap to make it`)}}
@@ -339,7 +339,7 @@ function calc(t,draft){/* bill maths: items, combo savings the guest got, discou
   const base=sub-combo,disc=Math.min(base,Math.round(draft.dP?base*draft.dP/100:(+draft.dA||0)));
   const tx=base-disc,rate=+D.settings.gst||0,half=Math.round(tx*rate/2)/100,raw=tx+half*2,tot=Math.round(raw);
   return {L,sub,combo,disc,tx,cgst:half,sgst:half,rate,ro:Math.round((tot-raw)*100)/100,tot,nd:live.reduce((a,r)=>a+r.nd,0)}}
-function makeBill(t,draft,status){const c=calc(t,draft);if(draft.o.length&&draft.o.every(u=>D.orders[u]&&D.orders[u].pre)){status='paid';draft.mode=draft.mode||'upi'}D.seq+=1;const n=D.seq,no=billNo(n);
+function makeBill(t,draft,status){const c=calc(t,draft);D.seq+=1;const n=D.seq,no=billNo(n);
   const b={id:no.replace(/\//g,'-'),no,n,fy:fy(Date.now()),t,at:Date.now(),o:draft.o.slice(),L:c.L.map(({id,n,ot,q,a,v})=>({id,n,ot,q,a,v})),sub:c.sub,combo:c.combo,disc:c.disc,dP:draft.dP||0,
     cgst:c.cgst,sgst:c.sgst,rate:c.rate,ro:c.ro,tot:c.tot,mode:draft.mode,status,names:[...(liveTables().get(t)?.names||[])],paidAt:status==='paid'?Date.now():0,upd:Date.now()};
   D.bills.push(b);b.o.forEach(u=>{if(D.orders[u])D.orders[u].bill=b.id});delete D.breq[t];
@@ -663,7 +663,15 @@ function tableDr(t){const s=tstate(t);const names=s.lt?[...s.lt.names]:[];
   ${msgSec(t)}</div>
   <footer class="dr-f">${s.bill?`<button class="c-btn" data-void="${esc(s.bill.id)}">Cancel bill</button>${s.bill.status==='sent'?`<button class="c-btn" data-resend="${esc(s.bill.id)}">↻ Send again</button>`:''}<button class="c-btn go" data-pay="${esc(s.bill.id)}">${sv('check')}Mark paid · ${payName(s.bill.mode)}</button>`:
     !s.oo.length&&(s.pd||s.cl)?(s.cl?`<button class="c-btn" data-close>Close</button>`:`<button class="c-btn car" data-askclean="${esc(t)}">🧹 Please clear the table</button>`)+`<button class="c-btn go" data-cleaned="${esc(t)}">${sv('check')}Table is clear · mark free</button>`:
-    `<button class="c-btn" data-close>Close</button><button class="c-btn pri" data-mkbill="${esc(t)}" ${s.oo.length?'':'disabled'}>${sv('bill')}Make bill</button>`}</footer>`}
+    `<button class="c-btn" data-close>Close</button><button class="c-btn pri" data-mkbill="${esc(t)}" ${s.oo.length?'':'disabled'}>${sv(s.pre?'check':'bill')}${s.pre?'Paid online · close table':'Make bill'}</button>`}</footer>`}
+/* food court guests pay before ordering: no second bill, just record it and free the table */
+function prepaidClose(t){const oo=openOrders(t).filter(o=>!o.bill);if(!oo.length)return;
+  const m=new Map();oo.forEach(o=>o.L.forEach(l=>{const d=byId[l.id]||{n:l.n||l.id};const r=m.get(l.id)||{id:l.id,n:d.n,ot:'',q:0,a:0,v:0};r.q+=l.q;r.a+=lineAmt(l);m.set(l.id,r)}));
+  const L=[...m.values()],tot=oo.reduce((a,o)=>a+(o.tt||o.L.reduce((b,l)=>b+lineAmt(l),0)),0);
+  D.seq+=1;const n=D.seq,no=billNo(n);
+  const b={id:no.replace(/\//g,'-'),no,n,fy:fy(Date.now()),t,at:Date.now(),o:oo.map(o=>o.uid),L,sub:tot,combo:0,disc:0,dP:0,cgst:0,sgst:0,rate:0,ro:0,tot,mode:'upi',status:'paid',names:[...(liveTables().get(t)?.names||[])],paidAt:Date.now(),upd:Date.now(),pre:1};
+  D.bills.push(b);b.o.forEach(u=>{if(D.orders[u])D.orders[u].bill=b.id});delete D.breq[t];closeTable(t,b);tone(SND.bill);save();push();dbPut(b);
+  closeDr();toast('done',t,`Table ${t} · paid online ${rs(tot)}`,'Saved in Bills · clear the table when they leave');paint()}
 const QUICK=['Your order is ready. Please collect it from the counter','Your food is on its way','5 more minutes, sorry for the wait','Sorry, one item is finished. Please pick another','Please pay at the counter','Thank you for coming!'];
 function msgSec(t){const L=(D.msgs&&D.msgs[t]||[]).filter(m=>Date.now()-m.at<3*3600e3);
   return `<div class="dr-sec"><button class="tk-collect dr-collect" data-collect="${esc(t)}">📣 Please collect your order</button><h3><span>Message the table</span><span>shows on their phone</span></h3>
@@ -804,7 +812,7 @@ function bind(){const root=$('#ctrRoot');
     if(ds.eta5){bumpEta(ds.eta5);return}
     if(ds.msg&&UI.dr&&UI.dr.t){sendMsg(UI.dr.t,ds.msg);return}
     if('msgsend' in ds&&UI.dr&&UI.dr.t){const i=$('#mTxt');if(i&&i.value.trim()){sendMsg(UI.dr.t,i.value);}return}
-    if(ds.mkbill){openBillEditor(ds.mkbill);return}
+    if(ds.mkbill){if(tstate(ds.mkbill).pre){prepaidClose(ds.mkbill);return}openBillEditor(ds.mkbill);return}
     if(ds.step&&ds.v!=null){setStep(ds.step,+ds.v);return}
     if(ds.dl){toggleDl(ds.dl,+ds.i);return}
     if(ds.table){openTable(ds.table);return}
@@ -884,7 +892,7 @@ function noteGone(list){try{const ts=new Set(list.map(v=>v&&v.g&&String(v.g.t)).
     let open=false;try{const s=tstate(t);open=!!(s&&s.oo&&s.oo.length)}catch(e){}
     toast('done',t,`Table ${t} · closed the menu`,open?'Order is still open at this table':'Left without ordering')});
   softPaint()}catch(e){}}
-setInterval(()=>{const now=Date.now(),gone=[];G.forEach((v,k)=>{const lim=v.src==='bc'?10000:v.src==='db'?60000:v.src==='relay'?15*60e3:0;if(lim&&now-v.at>lim){gone.push(v);G.delete(k)}});if(gone.length){noteGone(gone);try{paintLive();paint()}catch(e){}}},10000);
+setInterval(()=>{const now=Date.now(),gone=[];G.forEach((v,k)=>{const lim=v.src==='bc'?10000:v.src==='db'?(String(v.g&&v.g.me||'').slice(0,2)==='fc'?15000:60000):v.src==='relay'?15*60e3:0;if(lim&&now-v.at>lim){gone.push(v);G.delete(k)}});if(gone.length){noteGone(gone);try{paintLive();paint()}catch(e){}}},10000);
 })();
 
 /* floor plan size control (− / +), remembered on this device */

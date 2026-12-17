@@ -4757,7 +4757,7 @@ function orderInfo(t){const all=todayT().filter(x=>x.oid===t.oid),others=all.fil
   return {items,total:all.reduce((a,x)=>a+tAmt(x),0),others}}
 function outletBoard(){const T=todayT().filter(t=>t.o===R.o);const col=st=>T.filter(t=>(t.st|0)===st).sort((a,b)=>a.at-b.at);
   const done=T.filter(t=>t.st===3&&Date.now()-(t.sAt[3]||t.at)<30*60e3).sort((a,b)=>b.at-a.at);
-  const card=t=>{const st=t.st|0,m=Math.floor((Date.now()-t.at)/60e3);return `<div class="oc ${st===0&&Date.now()-t.at<60e3?'new':''}"><div class="top"><span class="tok">#${esc(t.no)}</span><span class="pill">Table ${esc(t.t)}</span></div>
+  const card=t=>{const st=t.st|0,m=Math.floor((Date.now()-t.at)/60e3);return `<div class="oc ${st===0&&Date.now()-t.at<60e3?'new':''}"><div class="top"><span class="tok">#${esc(t.no)}</span><span class="pill">${t.ta?'🛍 Takeaway':'Table '+esc(t.t)}</span></div>
     <ul>${t.L.map(l=>`<li><span>${l.q}× ${esc(l.n)}</span><span class="mute">${rs(l.q*l.p)}</span></li>`).join('')}</ul>${t.note?`<div class="onote">📝 ${esc(t.note)}</div>`:''}
     <div class="trow sm"><span class="${m>=12&&st<2?'late':'mute'}">${ago(t.at)}</span>${t.who?`<span class="mute">· ${esc(t.who)}</span>`:''}<span style="margin-left:auto;font-weight:700">${rs(tAmt(t))}</span></div>
     ${(()=>{const I=orderInfo(t);return I.others.length?`<div class="also"><b>Same order also at:</b> ${I.others.map(x=>`<span><span class="dot" style="background:${OBY[x.o].c}"></span>${esc(OBY[x.o].n)} · ${x.L.reduce((a,l)=>a+l.q,0)} item${x.L.reduce((a,l)=>a+l.q,0)>1?'s':''} · ${['new','making','ready','collected'][x.st|0]}</span>`).join('')}<small>Whole order: ${I.items} items · ${rs(I.total)}</small></div>`:''})()}
@@ -4771,7 +4771,7 @@ function outletBoard(){const T=todayT().filter(t=>t.o===R.o);const col=st=>T.fil
     <button class="tg" data-oset="rem" aria-pressed="${A.rem}">${A.rem?'✓ ':''}Auto-remind if not collected</button>
     ${A.rem?`<span class="trow sm">every ${[2,3,5].map(n=>`<button class="tg sm2" data-remmin="${n}" aria-pressed="${A.remMin===n}">${n} min</button>`).join('')} · up to 3 times</span>`:''}</div>`;
   return auto+`<div class="board">${C(A.auto?'New · auto-accepting':'New',col(0),'New orders land here with a sound.')}${C('Preparing',col(1),'Nothing on the stove.')}${C('Ready',col(2),'Ready orders wait here until collected.')}</div>
-  ${done.length?`<section class="panel" style="margin-top:14px"><h2>Collected in the last 30 min</h2>${done.map(t=>`<div class="ln"><span>#${esc(t.no)} · Table ${esc(t.t)} · ${t.L.map(l=>l.q+'× '+esc(l.n)).join(', ')}</span><b>${rs(tAmt(t))}${t.paid?'':' · unpaid'}</b></div>`).join('')}</section>`:''}`}
+  ${done.length?`<section class="panel" style="margin-top:14px"><h2>Collected in the last 30 min</h2>${done.map(t=>`<div class="ln"><span>#${esc(t.no)} · ${t.ta?'🛍 Takeaway':'Table '+esc(t.t)} · ${t.L.map(l=>l.q+'× '+esc(l.n)).join(', ')}</span><b>${rs(tAmt(t))}${t.paid?'':' · unpaid'}</b></div>`).join('')}</section>`:''}`}
 function outletMenu(){const L=ITEMS.filter(i=>i.o===R.o);
   return `<div class="mtab"><p class="mute sm">Change a price and press Enter. Switch a dish off when it runs out. Every table's menu updates in a few seconds.</p>
   ${L.map(i=>{const off=soldOut(i.id),p=priceOf(i.id);return `<div class="mrow"><span class="th" style="background-image:url(${tim(img(i.id))})"></span><span class="nm"><b>${esc(i.n)}</b><small>${p!==BASE[i.id]?`was ${rs(BASE[i.id])}`:esc(i.d)}${off?' · Sold out':''}</small></span>
@@ -4852,7 +4852,7 @@ let SEEN=null;const RDY=new Set();
 setInterval(()=>{try{if(!S||!S.T)return;const T=todayT();
   if(SEEN===null){SEEN=new Set(T.map(t=>t.oid));T.forEach(t=>{if((t.st|0)>=2)RDY.add(t.id)});return}
   const mine=new Set(ss.get('mine_'+(R.t||''),[]));
-  T.forEach(t=>{if(!SEEN.has(t.oid)){SEEN.add(t.oid);if((R.v==='guest'||R.v==='bm')&&!mine.has(t.oid)&&String(t.t)!==String(R.t)&&Date.now()-t.at<5*60e3){const l=t.L&&t.L[0];toast('🍽️',`Just ordered at Table ${esc(t.t)}`,`${l?esc(l.n):'A dish'} · ${esc(OBY[t.o].n)}`)}}
+  T.forEach(t=>{if(!SEEN.has(t.oid)){SEEN.add(t.oid);if((R.v==='guest'||R.v==='bm')&&!mine.has(t.oid)&&String(t.t)!==String(R.t)&&Date.now()-t.at<5*60e3){const l=t.L&&t.L[0];toast('🍽️',`Just ordered at ${t.ta?'🛍 Takeaway':'Table '+esc(t.t)}`,`${l?esc(l.n):'A dish'} · ${esc(OBY[t.o].n)}`)}}
     if((t.st|0)===2&&!RDY.has(t.id)){RDY.add(t.id);if(R.v==='display')boom(t);if(mine.has(t.oid))try{navigator.vibrate&&navigator.vibrate([90,60,90,60,180])}catch(e){}}});
 }catch(e){}},1500);
 function boom(t){const o=OBY[t.o]||{c:'#E9B949',n:'',ctr:''};if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -5059,7 +5059,7 @@ var css=document.createElement('style');css.textContent=[
 /* ---------- people + mode memory (per tab, survives the brand-menu reload) ---------- */
 function pplKey(t){return 'mw_ppl_'+(t||tbl()||'')}
 function setPpl(n){ssSet(pplKey(),n);try{F().ss.set('ppl',n)}catch(e){}}
-function ppl(){var v=+ssGet(pplKey(),0);if(v>0)return Math.min(12,v);
+function ppl(){if(!/^#t-\d+\/[a-z]$/.test(location.hash)){try{var f0=+F().ppl();if(f0>0){ssSet(pplKey(),f0);return Math.min(12,f0)}}catch(e){}}var v=+ssGet(pplKey(),0);if(v>0)return Math.min(12,v);
   try{if(/^#t-\d+\/[a-z]$/.test(location.hash)&&window.__BAX&&window.__BAX.seats){var s=+window.__BAX.seats();if(s>0)return s}}catch(e){}
   try{var f=+F().ppl();if(f>0)return Math.min(12,f)}catch(e){}return 2}
 function setMode(k,m){var o=ssGet('mw_mode',{});o[k]=m;ssSet('mw_mode',o)}
@@ -5159,7 +5159,8 @@ function cartLines(){try{if(/^#t-\d+\/[a-z]$/.test(location.hash)&&window.__BAX&
   try{return (F().cart?F().cart():[]).slice(0,20)}catch(e){return []}}
 function handleMsgs(t){var L=(CTR.msg&&CTR.msg[t])||[];L.forEach(function(m){if(!Array.isArray(m))return;var id=m[0],x=String(m[1]||''),at=+m[2]||0;if(seenMsg[id])return;seenMsg[id]=1;if(at<loadAt-8000)return;
   var col=/collect/i.test(x);chime();buzz(col?[400,150,400,150,400]:[250,100,250]);banner(col?'📣':'💬','Manwaar Counter · Table '+t,x,col?20000:9000,'OK')})}
-async function beat(force){var sb=window.__mwSB,t=tbl();if(!sb||document.visibilityState!=='visible'||busy)return;if(!t){bye();return}busy=true;
+function onlyTA(){var m=ssGet('mw_mode',{})||{},v=Object.keys(m).map(function(k){return m[k]});return v.length>0&&v.every(function(x){return x==='ta'})&&!ssGet('mw_ok_'+tbl(),0)}
+async function beat(force){var sb=window.__mwSB,t=tbl();if(!sb||document.visibilityState!=='visible'||busy)return;if(!t||onlyTA()){bye();return}busy=true;
   try{var now=Date.now(),O=[];
     var r=await sb.from('docs').select('id,data').eq('col','tickets').eq('data->>t',t).limit(200);
     var T=(r.data||[]).filter(function(x){var d=x.data;return d&&String(d.t)===t&&d.o!=='h'&&!d.ta&&(+d.st||0)<3&&now-(+d.at||0)<12*3600e3});
@@ -5172,7 +5173,7 @@ async function beat(force){var sb=window.__mwSB,t=tbl();if(!sb||document.visibil
         L:(d.L||[]).slice(0,24).map(function(l){return [l.id,+l.q||1,{},'',String(l.n||'').slice(0,80),+l.p||0]})})}
     var C=cartLines();
     var g={v:1,t:t,me:pid,nm:'Food court guest',n:ppl(),tr:C.reduce(function(a,l){return a+(+l[1]||0)},0),C:C,O:O.slice(-6),call:null,bill:null,pc:null,ts:now};
-    var sig=JSON.stringify([t,g.n,C,O]);if(!force&&sig===lastSig&&now-lastAt<18000){busy=false;return}lastSig=sig;lastAt=now;on=true;
+    var sig=JSON.stringify([t,g.n,C,O]);if(!force&&sig===lastSig&&now-lastAt<7000){busy=false;return}lastSig=sig;lastAt=now;on=true;
     await sb.from('docs').upsert({path:path,col:'ba.live',id:'g-'+pid,data:{g:g,ts:now},updated_at:new Date(now).toISOString()})
   }catch(e){}busy=false}
 function bye(){var C=window.MW_SUPABASE;if(!on||!C)return;on=false;lastSig='';try{fetch(C.url+'/rest/v1/docs?path=eq.'+encodeURIComponent(path),{method:'DELETE',keepalive:true,headers:{apikey:C.key,Authorization:'Bearer '+C.key}}).catch(function(){})}catch(e){}}
