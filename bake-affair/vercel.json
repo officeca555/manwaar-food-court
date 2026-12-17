@@ -1,0 +1,9 @@
+{
+  "rewrites": [
+    { "source": "/counter", "destination": "/" },
+    { "source": "/table-:n", "destination": "/" }
+  ],
+  "headers": [
+    { "source": "/(img|tex)/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] }
+  ]
+}

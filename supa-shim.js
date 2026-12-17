@@ -5,6 +5,7 @@
   if(!C.url||!C.key||!window.supabase||C.url.indexOf('YOUR')>=0)return;   /* not set up yet: app runs on this phone only */
   var sb=window.supabase.createClient(C.url,C.key,{auth:{persistSession:false},realtime:{params:{eventsPerSecond:20}}});
   window.__mwSB=sb;
+  var NS=C.ns?String(C.ns)+'.':'';  /* keeps each app's data apart in the shared table */
   var PEER;try{PEER=sessionStorage.getItem('mw_peer')}catch(e){}
   if(!PEER){PEER='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);try{sessionStorage.setItem('mw_peer',PEER)}catch(e){}}
   function clone(v){return v==null?v:JSON.parse(JSON.stringify(v))}
@@ -14,13 +15,13 @@
   function emit(c){(L[c]||[]).slice().forEach(function(f){try{f()}catch(e){}})}
   function ensure(c){
     if(loading[c])return loading[c];
-    loading[c]=sb.from('docs').select('id,data').eq('col',c).limit(3000).then(function(r){
+    loading[c]=sb.from('docs').select('id,data').eq('col',NS+c).limit(3000).then(function(r){
       if(r.error){loading[c]=null;throw r.error}
       var m={};(r.data||[]).forEach(function(x){m[x.id]=x.data});cache[c]=m;loaded[c]=1;emit(c)});
     return loading[c]}
   sb.channel('mw-db').on('postgres_changes',{event:'*',schema:'public',table:'docs'},function(p){
     var row=(p.new&&p.new.path)?p.new:p.old;if(!row||!row.path)return;
-    var c=row.col||row.path.split('/')[0],id=row.id||row.path.slice(c.length+1);
+    var pc=row.col||row.path.split('/')[0];if(NS){if(pc.indexOf(NS)!==0)return;}else if(pc.indexOf('.')>=0)return;var c=pc.slice(NS.length),id=row.id||row.path.slice(pc.length+1);
     var m=cache[c]||(cache[c]={});
     if(p.eventType==='DELETE')delete m[id];else m[id]=p.new.data;
     emit(c)
@@ -33,10 +34,10 @@
     var c=path.split('/')[0],id=path.slice(c.length+1);
     return {id:id,path:path,
       set:function(v){var d=clone(v);(cache[c]||(cache[c]={}))[id]=d;emit(c);
-        return sb.from('docs').upsert({path:path,col:c,id:id,data:d,updated_at:new Date().toISOString()}).then(function(r){if(r.error)throw r.error})},
+        return sb.from('docs').upsert({path:NS+path,col:NS+c,id:id,data:d,updated_at:new Date().toISOString()}).then(function(r){if(r.error)throw r.error})},
       update:function(v){var d=Object.assign({},(cache[c]||{})[id]||{},clone(v));return this.set(d)},
       delete:function(){if(cache[c])delete cache[c][id];emit(c);
-        return sb.from('docs').delete().eq('path',path).then(function(r){if(r.error)throw r.error})},
+        return sb.from('docs').delete().eq('path',NS+path).then(function(r){if(r.error)throw r.error})},
       get:function(){return ensure(c).then(function(){return snap(id,(cache[c]||{})[id])})},
       onSnapshot:function(cb,err){var last=null;return listen(c,function(){if(!loaded[c])return;var v=(cache[c]||{})[id],k=JSON.stringify(v===undefined?null:v);if(k===last)return;last=k;cb(snap(id,v))},err)}}}
   var OPS={'==':function(a,b){return a===b},'!=':function(a,b){return a!==b},'>':function(a,b){return a>b},'<':function(a,b){return a<b},'>=':function(a,b){return a>=b},'<=':function(a,b){return a<=b},'in':function(a,b){return (b||[]).indexOf(a)>=0}};
@@ -60,7 +61,7 @@
 
   /* ---------------- room (who is here right now) ---------------- */
   function Room(name){
-    var ch=sb.channel('mw-room-'+name,{config:{presence:{key:PEER}}}),on=false,mine=null,CB=[],PB=[];
+    var ch=sb.channel('mw-room-'+NS+name,{config:{presence:{key:PEER}}}),on=false,mine=null,CB=[],PB=[];
     function peers(){var st=ch.presenceState(),out=[];Object.keys(st).forEach(function(k){var a=st[k],x=a&&a[a.length-1];out.push({peer:k,presence:x&&x.p||null,sameTab:k===PEER})});return out}
     ch.on('presence',{event:'sync'},function(){var ps=peers();PB.forEach(function(f){try{f({peers:ps})}catch(e){}})});
     ch.subscribe(function(st){var v=st==='SUBSCRIBED';if(v===on&&st!=='CLOSED')return;on=v;CB.forEach(function(f){try{f(on)}catch(e){}});if(on&&mine)ch.track({p:mine})});
