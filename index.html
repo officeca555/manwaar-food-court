@@ -2111,6 +2111,21 @@ window.mwNutLine=function(arr){let kc=0,pr=0;arr.forEach(([n,q,k])=>{const [a,b]
 .acard .ameta{left:50%!important;right:auto!important;transform:translateX(-50%)!important;bottom:5.5%!important;background:transparent!important;border:0!important;box-shadow:none!important;color:#A07A42!important;font-size:9.5px!important}
 .acard .ain{background:#6E1324!important;color:#FFF3DA!important}
 </style>
+<style data-fc>
+/* ===== kitchen cards v3: white + gold, brand logo ===== */
+.hgrid{gap:12px!important}
+.kc{position:relative;display:flex;flex-direction:column;gap:0;padding:7px;border-radius:18px;background:#FFFFFF;border:1px solid #E4CE98;
+  box-shadow:0 1px 0 #FFF inset,0 10px 22px -12px rgba(110,70,20,.28),0 2px 6px rgba(110,70,20,.06);cursor:pointer;text-align:left;font:inherit;color:inherit;transition:transform .2s ease,box-shadow .2s ease}
+.kc::before{content:"";position:absolute;inset:3px;border-radius:15px;border:1px solid rgba(212,165,65,.28);pointer-events:none}
+.kc:active{transform:scale(.97)}
+.kcl{position:relative;display:block;aspect-ratio:1;border-radius:12px;overflow:hidden;background:#F7EFDF;box-shadow:0 0 0 1px rgba(201,162,78,.55)}
+.kcl img{display:block;width:100%;height:100%;object-fit:cover}
+.kcl .aemb{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:64%}
+.kcf{display:flex;justify-content:space-between;align-items:center;padding:8px 4px 2px;font-size:10.5px;font-weight:600;color:#8A6A44;letter-spacing:.02em}
+.kcgo{color:#A8802F;font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:9.5px}
+.kcgo i{font-style:normal;font-size:13px;margin-left:2px}
+.kcin{position:absolute;top:13px;right:13px;z-index:2;padding:3px 8px;border-radius:999px;background:#FFFFFF;color:#6E1324;font-size:9.5px;font-weight:800;box-shadow:0 0 0 1px #E4CE98,0 3px 8px rgba(0,0,0,.18)}
+</style>
 </head>
 <body>
 <div class="toasts" id="toasts" aria-live="polite"></div>
@@ -4549,13 +4564,12 @@ const AICO={h:'<path d="M4 15q3-7 8-7t8 7q-2 2-4 1-1 2-4 2t-4-2q-2 1-4-1z"/><pat
  c:'<path d="M3 15q0-7 9-7t9 7z"/><path d="M8 9.5q1 2 0 4M12 8.5v5M16 9.5q-1 2 0 4"/><path d="M3 15h18"/>',
  d:'<circle cx="12" cy="13" r="8"/><circle cx="12" cy="13" r="4.5"/><path d="M9 3l1 2M15 3l-1 2"/>',
  e:'<path d="M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/><path d="M16 11h1.5a2 2 0 0 1 0 4H16"/><path d="M9 3q-1 2 0 3M12 3q-1 2 0 3"/>'};
-const LOGO={};/* brand logo files go here, e.g. LOGO.h='img/logo-h.webp' */
+const LOGO={h:'img/logo-h.webp',f:'img/logo-f.webp',g:'img/logo-g.webp',a:'img/logo-a.webp',b:'img/logo-b.webp',c:'img/logo-c.webp',d:'img/logo-d.webp',e:'img/logo-e.webp'};/* brand logo files go here, e.g. LOGO.h='img/logo-h.webp' */
 function aIni(n){return n.replace(/\b(Co|and|the)\b\.?/gi,'').split(/[\s&.]+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('')}
 function aEmb(o){return `<span class="aemb">${LOGO[o.k]?`<img src="${LOGO[o.k]}" alt="${esc(o.n)} logo">`:`<span class="amono">${aIni(o.n)}</span>${AICO[o.k]?`<svg class="amico" viewBox="0 0 24 24" aria-hidden="true">${AICO[o.k]}</svg>`:''}`}</span>`}
-function acard(o){const H=BHERO[o.k];const inC=(cartSum().by[o.k]||[]).reduce((a,l)=>a+l.q,0);
-  return `<button class="acard ${H?'real':'smp'}" data-f="${o.k}">${ARCH}${0?``:`<svg class="aorn" viewBox="0 0 40 14" aria-hidden="true"><path d="M2 7 H14 M26 7 H38" stroke="#E3C47A" stroke-width="1"/><path d="M20 1 L24 7 L20 13 L16 7Z" fill="#E3C47A"/><circle cx="14" cy="7" r="1.5" fill="#E3C47A"/><circle cx="26" cy="7" r="1.5" fill="#E3C47A"/></svg>`}
-  <b class="anm">${esc(o.n)}</b><small class="asb">${esc(ACAP[o.k]||o.s)}</small>${inC?`<span class="ain">${inC} in tray</span>`:''}
-  ${aEmb(o)}<span class="ameta">⏱ ${esc((o.tm||'10–15 min').replace('About ',''))}</span></button>`}
+function acard(o){const inC=(cartSum().by[o.k]||[]).reduce((a,l)=>a+l.q,0);
+  return `<button class="kc" data-f="${o.k}" aria-label="${esc(o.n)}, ${esc(ACAP[o.k]||o.s)}"><span class="kcl">${LOGO[o.k]?`<img src="${LOGO[o.k]}" alt="${esc(o.n)} logo" loading="lazy" decoding="async">`:aEmb(o)}</span>${inC?`<span class="kcin">${inC} in tray</span>`:''}
+  <span class="kcf"><span>⏱ ${esc((o.tm||'10–15 min').replace('About ',''))}</span><span class="kcgo">Menu <i>›</i></span></span></button>`}
 const BHERO={h:['croissant','crois-garlic'],f:['f1','f3'],g:['g2','g1']};
 function bcard(o){const L=ITEMS.filter(i=>i.o===o.k);const inC=(cartSum().by[o.k]||[]).reduce((a,l)=>a+l.q,0);const H=BHERO[o.k];
   const pics=H?`<span class="b3p b" style="background-image:url(img/t/${H[1]}.webp)"></span><span class="b3p" style="background-image:url(img/t/${H[0]}.webp)"></span>`:`<span class="b3cov" style="background-image:url(${cov(o)})"></span>`;
