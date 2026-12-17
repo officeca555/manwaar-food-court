@@ -4992,5 +4992,14 @@ document.addEventListener('click',function(e){if(!e.target.closest||!/vercel\.ap
   if(!b)return;
   var m=(location.hash||'').match(/t-(\d{1,3})/);e.preventDefault();e.stopPropagation();location.href='https://manwaar-table.vercel.app/'+(m?m[1]:'1')},true);
 </script>
+<script>
+/* Vercel build: a guest on a food court table shows on Manwaar Counter as "at the table, looking at the menu" */
+(function(){var pid='fc'+Math.random().toString(36).slice(2,9);
+  function beat(){var sb=window.__mwSB,m=(location.hash||'').match(/^#t-(\d{1,3})/);if(!sb||!m||document.visibilityState!=='visible')return;
+    var now=Date.now(),g={v:1,t:m[1],me:pid,nm:'Food court guest',n:2,tr:0,C:[],O:[],call:null,bill:null,pc:null,ts:now};
+    sb.from('docs').upsert({path:'ba.live/g-'+pid,col:'ba.live',id:'g-'+pid,data:{g:g,ts:now},updated_at:new Date(now).toISOString()}).then(function(){},function(){})}
+  setTimeout(beat,1500);setInterval(beat,20000);addEventListener('hashchange',beat);document.addEventListener('visibilitychange',beat);
+})();
+</script>
 </body>
 </html>
