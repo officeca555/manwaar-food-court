@@ -4312,7 +4312,7 @@ function loadQr(){if(window.qrcode)return Promise.resolve();if(qrLib)return qrLi
   sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';sc.crossOrigin='anonymous';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});return qrLib}
 function drawQr(){const el=$('#upiQr');if(!el)return;loadQr().then(()=>{const q=qrcode(0,'M');q.addData(el.dataset.u);q.make();el.innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true})}).catch(()=>{el.textContent='QR unavailable here'})}
 
-window.__BAX={CTR,S,rev:Object.fromEntries(Object.entries(__BM.map||{}).map(([a,b])=>[b,a])),seats:()=>S.seats,lines:()=>(S.lines||[]).map(l=>{const d=byId[l.id];if(!d)return null;const ot=optText(d,l.op||{});return [(__BM.map||{})[l.id]||l.id,l.qty,'',d.n+(ot?' ('+ot+')':''),unit(d,l.op||{})]}).filter(Boolean)};
+window.__BAX={CTR,S,rev:Object.fromEntries(Object.entries(__BM.map||{}).map(([a,b])=>[b,a])),seats:()=>S.seats,getCall:()=>(typeof call!=='undefined'&&call)?{k:call.k,at:call.at}:null,hearAck:(at)=>{try{hearCtr({ack:{[tableNo]:at}})}catch(e){}},lines:()=>(S.lines||[]).map(l=>{const d=byId[l.id];if(!d)return null;const ot=optText(d,l.op||{});return [(__BM.map||{})[l.id]||l.id,l.qty,'',d.n+(ot?' ('+ot+')':''),unit(d,l.op||{})]}).filter(Boolean)};
 }
 </script>
 <script>
@@ -5059,7 +5059,8 @@ var css=document.createElement('style');css.textContent=[
 /* ---------- people + mode memory (per tab, survives the brand-menu reload) ---------- */
 function pplKey(t){return 'mw_ppl_'+(t||tbl()||'')}
 function setPpl(n){ssSet(pplKey(),n);try{F().ss.set('ppl',n)}catch(e){}}
-function ppl(){if(!/^#t-\d+\/[a-z]$/.test(location.hash)){try{var f0=+F().ppl();if(f0>0){ssSet(pplKey(),f0);return Math.min(12,f0)}}catch(e){}}var v=+ssGet(pplKey(),0);if(v>0)return Math.min(12,v);
+function ppl(){try{var bm0=(location.hash||'').match(/^#t-\d+\/([a-z])$/);if(bm0&&window.__BAX&&window.__BAX.seats&&sessionStorage.getItem('ba_'+bm0[1]+'_asked')){var s0=+window.__BAX.seats();if(s0>0){ssSet(pplKey(),s0);return Math.min(12,s0)}}}catch(e){}
+  if(!/^#t-\d+\/[a-z]$/.test(location.hash)){try{var f0=+F().ppl();if(f0>0){ssSet(pplKey(),f0);return Math.min(12,f0)}}catch(e){}}var v=+ssGet(pplKey(),0);if(v>0)return Math.min(12,v);
   /* the full brand menu's own people picker counts only once the guest answered it */
   try{var bm=(location.hash||'').match(/^#t-\d+\/([a-z])$/);if(bm&&window.__BAX&&window.__BAX.seats&&sessionStorage.getItem('ba_'+bm[1]+'_asked')){var s=+window.__BAX.seats();if(s>0)return s}}catch(e){}
   try{var f=+F().ppl();if(f>0)return Math.min(12,f)}catch(e){}return 0}
@@ -5152,13 +5153,39 @@ var bnT=0;function banner(ic,title,text,ms,btn){var old=document.querySelector('
   var d=document.createElement('div');d.className='mwmsg';d.setAttribute('role','alert');d.innerHTML='<i>'+ic+'</i><div><b>'+esc(title)+'</b><span>'+esc(text)+'</span></div>'+(btn?'<button>'+esc(btn)+'</button>':'');
   d.addEventListener('click',function(){d.remove()});document.body.appendChild(d);if(ms)bnT=setTimeout(function(){d.remove()},ms)}
 
+/* ---------- call a waiter (food court home; the brand menus have their own bell) ---------- */
+css.textContent+='\n.mwppl{bottom:calc(144px + env(safe-area-inset-bottom))!important}.mwbell{position:fixed;left:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:80;width:50px;height:50px;border-radius:50%;border:2px solid #C9A24A;background:#FBF7EF;color:#6E1324;font-size:22px;box-shadow:0 6px 18px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center}.mwbell.on{background:#6E1324;color:#fff;animation:mwbR 1.2s ease infinite}@keyframes mwbR{0%,100%{transform:rotate(0)}20%{transform:rotate(-14deg)}40%{transform:rotate(12deg)}60%{transform:rotate(-6deg)}}\n.mwc-need{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mwc-need button{min-height:72px;border-radius:16px;border:1.5px solid #E6D9BF;background:#fff;color:#2A1A14;font-size:15px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}.mwc-need button i{font-style:normal;font-size:24px}';
+function paintBell(){var t=tbl(),b=document.querySelector('.mwbell:not(.mwppl)'),pb=document.querySelector('.mwppl');var show=t&&onHome()&&!onlyTA();if(!show){if(b)b.remove();if(pb)pb.remove();return}
+  if(!pb){pb=document.createElement('button');pb.type='button';pb.className='mwbell mwppl';pb.setAttribute('aria-label','Change number of people');document.body.appendChild(pb);pb.addEventListener('click',function(e){e.stopPropagation();openPpl()})}
+  var pn=ppl();pb.innerHTML='<span style="font-size:15px;font-weight:800">👥'+(pn||'')+'</span>';
+  if(!b){b=document.createElement('button');b.type='button';b.className='mwbell';b.setAttribute('aria-label','Call a waiter');b.textContent='🛎';document.body.appendChild(b);
+    b.addEventListener('click',function(e){e.stopPropagation();openBell()})}
+  var c=ssGet('mw_call_'+t,null);b.classList.toggle('on',!!(c&&c.k))}
+function openPpl(){var t=tbl();close();var n0=ppl()||2;cur={k:'',step:'pplx'};ov=document.createElement('div');ov.className='mwc';document.body.appendChild(ov);
+  ov.innerHTML='<div class="mwc-card" role="dialog" aria-modal="true" aria-label="How many people"><button class="mwc-x" data-mwx aria-label="Close">×</button><h3>How many people at your table?</h3><p class="mwc-s">Table '+esc(t)+'. The counter updates right away.</p><div class="mwc-ppl">'+
+    [1,2,3,4,5,6,7,8].map(function(n){return '<button data-mwpx="'+n+'" aria-pressed="'+(n===n0)+'">'+n+'</button>'}).join('')+'</div></div>';
+  ov.addEventListener('click',function(e){var b=e.target.closest('[data-mwpx]');if(!b)return;var n=+b.dataset.mwpx;ssSet(pplKey(),n);setPpl(n);close();paintBell();beat(true)})}
+function openBell(){var t=tbl();close();var c=ssGet('mw_call_'+t,null);cur={k:'',step:'bell'};ov=document.createElement('div');ov.className='mwc';document.body.appendChild(ov);
+  var N=[['waiter','🙋','Call a waiter'],['water','💧','Water'],['cutlery','🍴','Cutlery & napkins'],['clean','🧽','Clean the table']];
+  ov.innerHTML='<div class="mwc-card" role="dialog" aria-modal="true" aria-label="Call a waiter"><button class="mwc-x" data-mwx aria-label="Close">×</button><h3>Need something?</h3><p class="mwc-s">One tap and staff at the counter will know. Table '+esc(t)+'.</p>'+
+    (c&&c.k?'<p class="mwc-s"><b>Asked for '+esc((N.find(function(x){return x[0]===c.k})||[,,'help'])[2])+'.</b> Staff will come to your table.</p><button class="mwc-sec" data-mwcancel>Cancel request</button>':'<div class="mwc-need">'+N.map(function(x){return '<button data-mwneed="'+x[0]+'"><i>'+x[1]+'</i>'+x[2]+'</button>'}).join('')+'</div>')+'</div>';
+  ov.addEventListener('click',function(e){var b=e.target.closest('[data-mwneed]');if(b){ssSet('mw_call_'+t,{k:b.dataset.mwneed,at:Date.now()});close();paintBell();banner('🛎','Sent to the counter','Staff will come to Table '+t,3500);beat(true);return}
+    if(e.target.closest('[data-mwcancel]')){ssSet('mw_call_'+t,null);close();paintBell();beat(true)}})}
+setInterval(paintBell,1500);addEventListener('hashchange',function(){setTimeout(paintBell,200)});
+
 /* ---------- live link to Manwaar Counter ---------- */
 var pid;try{pid=sessionStorage.getItem('mw_fcpid')}catch(e){}if(!pid){pid='fc'+Math.random().toString(36).slice(2,9);try{sessionStorage.setItem('mw_fcpid',pid)}catch(e){}}
 var lastT=[];var path='ba.live/g-'+pid,on=false,busy=false,lastSig='',lastAt=0,ctrAt=0,CTR={},loadAt=Date.now(),seenMsg={};
 function uidOf(id){var p=String(id).split('-'),o=p.pop();return ('f'+p.join('').slice(-10)+o).slice(0,16)}
 function cartLines(){try{if(/^#t-\d+\/[a-z]$/.test(location.hash)&&window.__BAX&&window.__BAX.lines)return window.__BAX.lines().slice(0,20)}catch(e){}
   try{return (F().cart?F().cart():[]).slice(0,20)}catch(e){return []}}
-function handleMsgs(t){var L=(CTR.msg&&CTR.msg[t])||[];L.forEach(function(m){if(!Array.isArray(m))return;var id=m[0],x=String(m[1]||''),at=+m[2]||0;if(seenMsg[id])return;seenMsg[id]=1;if(at<loadAt-8000)return;
+function curCall(){try{if(/^#t-\d+\/[a-z]$/.test(location.hash)&&window.__BAX&&window.__BAX.getCall)return window.__BAX.getCall()}catch(e){}var c=ssGet('mw_call_'+(tbl()||''),null);return c&&c.k?{k:c.k,at:+c.at}:null}
+var ackShown={};
+function handleAck(t){var at=CTR.ack&&CTR.ack[t];var c=curCall();if(!at||!c||+at!==+c.at||ackShown[at])return;ackShown[at]=1;
+  if(/^#t-\d+\/[a-z]$/.test(location.hash)&&window.__BAX&&window.__BAX.hearAck){window.__BAX.hearAck(+at);return}
+  var N={waiter:'Waiter',water:'Water',cutlery:'Cutlery & napkins',clean:'Clean the table'};chime();buzz([200,100,200]);banner('🙋','Staff are on the way',(N[c.k]||'Your request')+' · Table '+t,6000);
+  ssSet('mw_call_'+t,null);paintBell()}
+function handleMsgs(t){handleAck(t);var L=(CTR.msg&&CTR.msg[t])||[];L.forEach(function(m){if(!Array.isArray(m))return;var id=m[0],x=String(m[1]||''),at=+m[2]||0;if(seenMsg[id])return;seenMsg[id]=1;if(at<loadAt-8000)return;
   var col=/collect/i.test(x);
   if(col&&window.mwCollectFS){var it=(lastT||[]).filter(function(r){return (+r.data.st||0)===2});if(!it.length)it=lastT||[];
     window.mwCollectFS({table:t,text:x,items:it.slice(0,4).map(function(r){var o=null;try{o=F().OBY[r.data.o]}catch(e){}return [(o?o.n+' · Counter '+o.ctr:'Your order'),r.data.no]})});return}
@@ -5176,8 +5203,8 @@ async function beat(force){var sb=window.__mwSB,t=tbl();if(!sb||document.visibil
       if((+d.st||0)<3)O.push({u:u,no:String(d.no||'').slice(0,5),at:+d.at||now,a:0,pd:d.paid?1:0,tt:(d.L||[]).reduce(function(a,l){return a+(+l.p||0)*(+l.q||1)},0),by:String(d.who||'').slice(0,14),
         L:(d.L||[]).slice(0,24).map(function(l){return [l.id,+l.q||1,{},'',String(l.n||'').slice(0,80),+l.p||0]})})}
     var C=cartLines();
-    var g={v:1,t:t,me:pid,nm:'Food court guest',n:ppl(),tr:C.reduce(function(a,l){return a+(+l[1]||0)},0),C:C,O:O.slice(-6),call:null,bill:null,pc:null,ts:now};
-    var sig=JSON.stringify([t,g.n,C,O]);if(!force&&sig===lastSig&&now-lastAt<7000){busy=false;return}lastSig=sig;lastAt=now;on=true;
+    var g={v:1,t:t,me:pid,nm:'Food court guest',n:ppl(),tr:C.reduce(function(a,l){return a+(+l[1]||0)},0),C:C,O:O.slice(-6),call:curCall(),bill:null,pc:null,ts:now};
+    var sig=JSON.stringify([t,g.n,C,O,g.call]);if(!force&&sig===lastSig&&now-lastAt<7000){busy=false;return}lastSig=sig;lastAt=now;on=true;
     await sb.from('docs').upsert({path:path,col:'ba.live',id:'g-'+pid,data:{g:g,ts:now},updated_at:new Date(now).toISOString()})
   }catch(e){}busy=false}
 function bye(){var C=window.MW_SUPABASE;if(!on||!C)return;on=false;lastSig='';try{fetch(C.url+'/rest/v1/docs?path=eq.'+encodeURIComponent(path),{method:'DELETE',keepalive:true,headers:{apikey:C.key,Authorization:'Bearer '+C.key}}).catch(function(){})}catch(e){}}
