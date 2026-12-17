@@ -1,0 +1,12 @@
+{
+  "cleanUrls": true,
+  "rewrites": [
+    { "source": "/(t-[0-9]+)(/.*)?", "destination": "/index.html" },
+    { "source": "/(outlet-[a-h])", "destination": "/index.html" },
+    { "source": "/(mall|display)", "destination": "/index.html" }
+  ],
+  "headers": [
+    { "source": "/img/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
+    { "source": "/(.*)\\.js", "headers": [{ "key": "Cache-Control", "value": "public, max-age=300" }] }
+  ]
+}
