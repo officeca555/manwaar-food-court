@@ -216,10 +216,10 @@ function ingest(g,src,peer){
   try{const pn=Math.max(0,Math.min(12,+g.n||0)),pt=String(g.t);D.ppl=D.ppl||{};if(pn&&src!=='demo'&&(!D.ppl[pt]||D.ppl[pt].n!==pn||Date.now()-D.ppl[pt].at>60e3)){D.ppl[pt]={n:pn,at:Date.now()};save()}}catch(e){}
   try{(Array.isArray(g.C)?g.C:[]).forEach(a=>{if(Array.isArray(a))xReg(a[0],a[3],a[4])});(Array.isArray(g.O)?g.O:[]).forEach(o=>(o&&Array.isArray(o.L)?o.L:[]).forEach(a=>{if(Array.isArray(a))xReg(a[0],a[4],a[5])}))}catch(e){}const t=String(g.t),me=String(g.me||peer).slice(0,24);
   const prev=G.get(src+':'+peer),sig=[t,g.n,g.tr,g.nm,JSON.stringify(g.C||[])].join('|');G.set(src+':'+peer,{g:{...g,t},at:Date.now(),src,sig});
-  if(!prev&&src!=='demo'&&!BOOT){const fresh=![...G.entries()].some(([k,v])=>k!==src+':'+peer&&v.g&&v.g.t===t&&Date.now()-v.at<60e3);if(fresh){tone([[880,0,.25,.12]]);toast('done',t,`Table ${t} · someone opened the menu`,'Exploring the menu now')}}
+  if(!prev&&src!=='demo'&&!BOOT){const fresh=![...G.entries()].some(([k,v])=>k!==src+':'+peer&&v.g&&v.g.t===t&&Date.now()-v.at<60e3);if(fresh){tone([[880,0,.18,.06]]);actLog(t,'Opened the menu','')}}
   let changed=false;if(!prev||prev.sig!==sig)softPaint();
   if(prev&&src!=='demo'&&!BOOT&&Array.isArray(g.C)){const was={};(prev.g.C||[]).forEach(a=>{if(Array.isArray(a))was[a[0]]=(was[a[0]]||0)+(a[1]|0)});const now={};g.C.forEach(a=>{if(Array.isArray(a)&&byId[a[0]])now[a[0]]=(now[a[0]]||0)+(a[1]|0)});
-    const added=Object.keys(now).filter(k=>now[k]>(was[k]||0));if(added.length){const who=(g.C.find(a=>a[0]===added[0])||[])[2];toast('done',t,`Table ${t} · added to cart`,`${added.map(k=>byId[k].n).join(', ')}${who?' · by '+String(who).slice(0,14):''} · not ordered yet`)}}
+    const added=Object.keys(now).filter(k=>now[k]>(was[k]||0));if(added.length){const who=(g.C.find(a=>a[0]===added[0])||[])[2];actLog(t,'Added to cart',`${added.map(k=>shortN(byId[k].n)).join(', ')}${who?' · '+String(who).slice(0,14):''}`)}}
   (Array.isArray(g.O)?g.O:[]).forEach(o=>{if(o&&o.pd&&D.orders[o.u]&&!D.orders[o.u].pre){D.orders[o.u].pre=1;changed=true}if(!o||typeof o.u!=='string'||o.u.length>16||D.orders[o.u]||D.closed[o.u])return;
     const L=(Array.isArray(o.L)?o.L:[]).map(a=>Array.isArray(a)&&byId[a[0]]?{id:a[0],q:Math.max(1,Math.min(20,a[1]|0)),op:(a[2]&&typeof a[2]==='object')?a[2]:{},who:String(a[3]||'').slice(0,14),n:byId[a[0]].n,p:byId[a[0]].p}:null).filter(Boolean);
     if(!L.length)return;
@@ -322,10 +322,21 @@ function notifBar(){let st=notifState();if(!window.MW_RELAY&&st!=='granted')st='
   ${st==='default'||st==='granted'?`<button class="act car" data-notif>Turn on</button>`:''}<button class="nfx" data-notifhide aria-label="Hide">${sv('x')}</button></div>`}
 let unseen=0;function flashTitle(){if(document.hasFocus())return;unseen++;document.title=`(${unseen}) Manwaar Counter`}
 addEventListener('focus',()=>{unseen=0;document.title='Manwaar Counter'});
-function toast(kind,t,title,sub){const w=$('#cToasts');if(!w)return;const el=document.createElement('button');el.type='button';el.className='c-toast '+kind;swipeAway(el,()=>el.remove());
+function toast(kind,t,title,sub){const w=$('#cToasts');if(!w)return;actLog(t,String(title).replace(/^Table \S+ · /,''),sub,1);
+  title=String(title).replace(/^Table \S+ · /,'');const el=document.createElement('button');el.type='button';el.className='c-toast '+kind;swipeAway(el,()=>el.remove());
   el.innerHTML=`<span class="t">${t?esc(t):sv(kind==='call'?'x':'check')}</span><span><b>${esc(title)}</b><small>${esc(sub)}</small></span>`;
-  el.addEventListener('click',()=>{el.remove();if(t)openTable(t)});w.prepend(el);const mx=innerWidth<760?1:3;while(w.children.length>mx)w.lastChild.remove();
-  setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),320)},6500)}
+  el.addEventListener('click',()=>{el.remove();if(t)openTable(t)});w.prepend(el);while(w.children.length>1)w.lastChild.remove();
+  setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),320)},kind==='call'||kind==='order'||kind==='bill'?6000:3000)}
+/* activity: everything that happened, in one quiet list behind the bell */
+var ACTL=[],actUnread=0;
+function actLog(t,what,sub,seen){ACTL.unshift({t:t?String(t):'',what:String(what||''),sub:String(sub||''),at:Date.now()});if(ACTL.length>60)ACTL.length=60;if(!seen)actUnread++;actBadge();if(t)glowTable(t);if($('#cActP')&&!$('#cActP').hidden)actPaint()}
+function actBadge(){const b=$('#cAct');if(!b)return;const n=b.querySelector('em');if(n){n.textContent=actUnread>9?'9+':actUnread;n.hidden=!actUnread}}
+function glowTable(t){try{document.querySelectorAll('[data-ft="'+CSS.escape(String(t))+'"]').forEach(g=>{g.classList.remove('glow');void g.getBoundingClientRect();g.classList.add('glow');setTimeout(()=>g.classList.remove('glow'),2600)})}catch(e){}}
+function actPaint(){const p=$('#cActP');if(!p)return;const tm2=a=>{const d=new Date(a);return d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})};
+  p.innerHTML=`<div class="ap-h"><b>Activity</b><button type="button" data-actx aria-label="Close">×</button></div>`+(ACTL.length?`<ul>${ACTL.map(a=>`<li${a.t?` data-actt="${esc(a.t)}"`:''}>${a.t?`<span class="ap-t">${esc(a.t)}</span>`:'<span class="ap-t ap-i">•</span>'}<span class="ap-x"><b>${esc(a.what)}</b>${a.sub?`<small>${esc(a.sub)}</small>`:''}</span><time>${tm2(a.at)}</time></li>`).join('')}</ul>`:'<p class="ap-e">Nothing yet. Guests opening the menu, adding to cart and leaving show up here.</p>')}
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('#cAct');const p=$('#cActP');
+  if(a){e.preventDefault();e.stopPropagation();if(!p)return;p.hidden=!p.hidden;if(!p.hidden){actUnread=0;actBadge();actPaint()}return}
+  if(p&&!p.hidden){if(e.target.closest('[data-actx]')){p.hidden=true;return}const li=e.target.closest('[data-actt]');if(li){p.hidden=true;openTable(li.dataset.actt);return}if(!e.target.closest('#cActP'))p.hidden=true}},true);
 
 /* ---------- actions ---------- */
 function setStep(uid,s){const o=D.orders[uid];if(!o)return;s=Math.max(0,Math.min(3,s));o.step=s;o.sAt[s]=Date.now();if(s===1&&!o.eta)o.eta=Date.now()+prepMins(o)*60e3;if(s===0)o.eta=0;if(s===3)o.dl=o.dl.map(()=>1);if(s<3&&o.dl.every(Boolean))o.dl=o.dl.map(()=>0);
@@ -387,16 +398,16 @@ function shell(){$('#ctrRoot').innerHTML=`<div class="c-app">
   <header class="c-top"><div class="c-brand"><b>Manwaar</b><span>Counter</span></div>
     <nav class="c-tabs" role="tablist" aria-label="Views">${tabBtns()}</nav>
     <div class="c-meta"><span class="c-live" id="cLive"><i></i><span></span></span><button class="c-demo" id="cDemo" data-more hidden><span>Demo</span><span class="lg-only"> data</span></button>
-      <button class="c-ib" id="cSound" aria-label="Sound"></button><button class="c-ib" id="cTheme" aria-label="Switch theme"></button><button class="c-ib c-help" data-help aria-label="How to use the counter" title="How to use · press ?">?</button><button class="c-ib" id="cFull" aria-label="Full screen" title="Full screen · press F">${sv('full')}</button><button class="c-ib" id="cMore" data-more aria-label="Settings">${sv('gear')}</button></div></header>
+      <button class="c-ib c-act" id="cAct" aria-label="Activity" title="Activity">${sv('bell')}<em hidden>0</em></button><button class="c-ib" id="cSound" aria-label="Sound"></button><button class="c-ib" id="cTheme" aria-label="Switch theme"></button><button class="c-ib c-help" data-help aria-label="How to use the counter" title="How to use · press ?">?</button><button class="c-ib" id="cFull" aria-label="Full screen" title="Full screen · press F">${sv('full')}</button><button class="c-ib" id="cMore" data-more aria-label="Settings">${sv('gear')}</button></div></header>
   <div class="c-body"><main class="c-main" id="cMain"></main></div>
   <nav class="c-bnav" role="tablist" aria-label="Views">${tabBtns(true)}</nav>
   <div class="c-scrim" id="cScrim"></div><aside class="c-drawer" id="cDrawer" role="dialog" aria-modal="true" aria-label="Details"></aside>
-  <div class="c-toasts" id="cToasts" aria-live="polite"></div></div>`}
+  <div class="c-toasts" id="cToasts" aria-live="polite"></div><div class="c-actp" id="cActP" hidden></div></div>`}
 function tabBtns(b){return VIEWS.map(([k,t,ic,n],i)=>`<button role="tab" data-view="${k}" aria-selected="${UI.view===k}" title="${t} · press ${i+1}">${b?sv(ic):n?`<em class="tn">${n}</em>`:''}<span>${t}</span><span class="ct" data-ct="${k}" hidden></span></button>`).join('')}
 function remHtml(){const R=[];
   Object.entries(D.breq).forEach(([t,r])=>{if(!tableBill(t))R.push(`<div class="rem bill"><b>Table ${esc(t)} asked for the bill</b><small>Paying by ${esc(payName(r.pay))} · ${ago(r.at)}</small><button class="act car" data-mkbill="${esc(t)}">Make bill</button></div>`)});
   D.bills.filter(b=>b.status==='sent').forEach(b=>R.push(`<div class="rem ${b.claim?'claim':'unpaid'}"><b>Table ${esc(b.t)} · ${b.claim?'says paid':'bill not paid yet'} · ${rs(b.tot)}</b><small>${esc(b.no)} · sent ${ago(b.rsAt||b.at)}${b.rs?` · sent ${b.rs+1}×`:''}</small><button class="act" data-resend="${esc(b.id)}">Send again</button>${b.claim?`<button class="act go" data-paymode="upi" data-id="${esc(b.id)}">Confirm paid</button>`:`<button class="act go" data-pay="${esc(b.id)}">Mark paid</button>`}</div>`));
-  return R.length?`<div class="remh">${R.length} bill${R.length>1?'s':''} waiting</div>`+R.join(''):''}
+  return R.length?R.join(''):''}
 function ago(at){const m=Math.max(0,Math.round((Date.now()-at)/60e3));return m<1?'just now':m<60?m+' min ago':Math.floor(m/60)+' h '+(m%60)+' min ago'}
 function paintRem(){const m=$('#cMain');if(!m)return;let e=$('#cRem');if(!e){e=document.createElement('div');e.id='cRem';e.setAttribute('aria-live','polite');m.parentNode.insertBefore(e,m)}const h=remHtml();if(e.innerHTML!==h)e.innerHTML=h;e.hidden=!h}
 function resendBill(id){const b=D.bills.find(x=>x.id===id);if(!b||b.status!=='sent')return;b.rs=(b.rs||0)+1;b.rsAt=Date.now();b.upd=Date.now();dbPut(b);save();lastP='';push();paint();
@@ -896,7 +907,7 @@ setInterval(fsPaint,1000);fsPaint();
 function noteGone(list){try{const ts=new Set(list.map(v=>v&&v.g&&String(v.g.t)).filter(Boolean));
   ts.forEach(t=>{if([...G.values()].some(v=>v.g&&String(v.g.t)===t&&v.src!=='demo'))return;if(BOOT)return;
     let open=false;try{const s=tstate(t);open=!!(s&&s.oo&&s.oo.length)}catch(e){}
-    toast('done',t,`Table ${t} · closed the menu`,open?'Order is still open at this table':'Left without ordering')});
+    actLog(t,'Closed the menu',open?'Order still open':'Left without ordering')});
   softPaint()}catch(e){}}
 setInterval(()=>{const now=Date.now(),gone=[];G.forEach((v,k)=>{const lim=v.src==='bc'?10000:v.src==='db'?(String(v.g&&v.g.me||'').slice(0,2)==='fc'?15000:60000):v.src==='relay'?15*60e3:0;if(lim&&now-v.at>lim){gone.push(v);G.delete(k)}});if(gone.length){noteGone(gone);try{paintLive();paint()}catch(e){}}},10000);
 })();

@@ -801,3 +801,40 @@ html.ctr[data-cth=slate]{--bg:#F1F2F4;--card:#FFFFFF;--card2:#F8F9FA;--ink:#0F17
 .ft.v-new .pdt,.ft.v-ready .pdt,.ft.v-cook .pdt{fill:#fff}
 .pdok{display:block;font-size:11.5px;font-weight:700;color:#1E7A4C}
 .pdok.cl{color:#B5621B}
+
+/* ===== clean notifications ===== */
+.c-toasts{left:50%!important;right:auto!important;transform:translateX(-50%);bottom:18px;align-items:center}
+.c-toast{width:auto;max-width:min(420px,calc(100vw - 32px));padding:8px 14px 8px 8px;gap:10px;border-radius:999px;box-shadow:0 10px 28px rgba(17,12,9,.28)}
+.c-toast .t{width:30px;height:30px;border-radius:50%;font-size:14px}
+.c-toast b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-toast small{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:300px}
+.c-act{position:relative}
+.c-act em{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#C2410C;color:#fff;font:700 11px/18px var(--ui);font-style:normal;text-align:center}
+.c-act em[hidden]{display:none}
+.c-actp{position:fixed;top:64px;right:max(2.4vw,12px);z-index:60;width:min(360px,calc(100vw - 24px));max-height:min(70vh,560px);overflow:auto;border-radius:18px;background:var(--card);border:1px solid var(--line);box-shadow:0 24px 60px rgba(17,12,9,.28)}
+.c-actp[hidden]{display:none}
+.c-actp .ap-h{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:var(--card);border-bottom:1px solid var(--line)}
+.c-actp .ap-h b{font:700 15px/1 var(--ui)}
+.c-actp .ap-h button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:transparent;font-size:18px;line-height:1;color:inherit}
+.c-actp ul{list-style:none;margin:0;padding:6px}
+.c-actp li{display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;cursor:pointer}
+.c-actp li:hover{background:var(--card2,rgba(0,0,0,.04))}
+.c-actp .ap-t{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--caramel);color:#fff;font:700 14px/1 var(--wm)}
+.c-actp .ap-t.ap-i{background:var(--line);color:inherit}
+.c-actp .ap-x{flex:1;min-width:0}
+.c-actp .ap-x b{display:block;font-size:13.5px}
+.c-actp .ap-x small{display:block;font-size:12px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-actp time{flex:none;font-size:11.5px;opacity:.6}
+.c-actp .ap-e{padding:18px 16px;margin:0;font-size:13.5px;opacity:.7}
+/* a table that just changed glows softly instead of a pop-up */
+.ft.glow .top{animation:ftGlow 1.3s ease 2}
+@keyframes ftGlow{50%{filter:drop-shadow(0 0 10px rgba(194,120,43,.85))}}
+/* bills waiting: one slim line each */
+#cRem{display:flex;flex-direction:column;gap:6px}
+#cRem .rem{display:flex!important;align-items:center;gap:10px;padding:7px 8px 7px 12px!important;border-radius:12px;box-shadow:none;border-left-width:4px}
+#cRem .rem b{order:1;font-size:13.5px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#cRem .rem small{order:2;flex:1;font-size:12px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#cRem .rem .act{order:3;flex:none;min-height:30px!important;height:30px;padding:0 12px;font-size:12.5px;border-radius:9px;grid-row:auto!important}
+@media (max-width:760px){#cRem .rem small{display:none}#cRem .rem b{flex:1}}
+.c-live>span{display:inline-block;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+@media (max-width:1320px){.c-live>span{display:none}}
