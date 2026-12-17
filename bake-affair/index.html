@@ -2980,7 +2980,8 @@ function drawQr(){const el=$('#upiQr');if(!el)return;loadQr().then(()=>{const q=
 /* full-screen "Please collect your order" (sent from Manwaar Counter) */
 (function(){if(window.mwCollectFS)return;
 var st=document.createElement('style');st.textContent=[
-'.mwfs{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:32px 24px calc(28px + env(safe-area-inset-bottom));text-align:center;color:#FFF3DA;background:radial-gradient(120% 80% at 50% 20%,#9A1F33,#4A0A16 70%);animation:mwfsIn .35s ease;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}',
+'dialog.mwfs{margin:0;width:100vw;height:100vh;max-width:none;max-height:none;border:0;box-sizing:border-box}dialog.mwfs::backdrop{background:#4A0A16}\n.mwfs{position:fixed;inset:0;z-index:99999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:32px 24px calc(28px + env(safe-area-inset-bottom));text-align:center;color:#FFF3DA;background:radial-gradient(120% 80% at 50% 20%,#9A1F33,#4A0A16 70%);animation:mwfsIn .35s ease;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}',
+'.mwfs[open]{display:flex}',
 '@keyframes mwfsIn{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:none}}',
 '.mwfs-ic{position:relative;width:132px;height:132px;display:flex;align-items:center;justify-content:center;font-size:64px;margin-bottom:6px}',
 '.mwfs-ic:before,.mwfs-ic:after{content:"";position:absolute;inset:0;border-radius:50%;border:3px solid #F3D58C;animation:mwfsR 1.6s ease-out infinite}',
@@ -3001,15 +3002,16 @@ function ding(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)(
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 /* o = {table, text, items:[[label, token]]} */
 window.mwCollectFS=function(o){o=o||{};var old=document.querySelector('.mwfs');if(old)old.remove();clearInterval(tm);
-  var d=document.createElement('div');d.className='mwfs';d.setAttribute('role','alertdialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Please collect your order');
+  var d=document.createElement('dialog');d.className='mwfs';d.setAttribute('role','alertdialog');d.setAttribute('aria-label','Please collect your order');
   d.innerHTML='<div class="mwfs-ic"><span>📣</span></div><small>'+(o.table?'Table '+esc(o.table)+' · ':'')+'Manwaar Counter</small><h2>Please collect<br>your order</h2>'+
     '<p>'+esc(o.text||'Your food is ready at the counter.')+'</p>'+
     (o.items&&o.items.length?'<ul>'+o.items.map(function(i){return '<li><span>'+esc(i[0])+'</span>'+(i[1]?'<b>#'+esc(i[1])+'</b>':'')+'</li>'}).join('')+'</ul>':'')+
     '<button type="button">OK, I\'m coming</button>';
-  document.body.appendChild(d);
+  document.body.appendChild(d);try{d.showModal()}catch(e){d.setAttribute('open','')}
+  d.addEventListener('cancel',function(e){e.preventDefault()});
   var n=0;function alert1(){ding();try{navigator.vibrate&&navigator.vibrate([400,150,400,150,400])}catch(e){}}
   alert1();tm=setInterval(function(){if(++n>=8||!document.body.contains(d)){clearInterval(tm);return}alert1()},4000);
-  d.querySelector('button').addEventListener('click',function(){clearInterval(tm);try{navigator.vibrate&&navigator.vibrate(0)}catch(e){}d.remove()});
+  d.querySelector('button').addEventListener('click',function(){clearInterval(tm);try{navigator.vibrate&&navigator.vibrate(0)}catch(e){}try{d.close()}catch(e){}d.remove()});
   try{d.querySelector('button').focus()}catch(e){}};
 })();
 </script>
