@@ -6,7 +6,7 @@ const IMG={"cold-coffee": "img/cold-coffee.webp", "cheesecake": "img/cheesecake.
 const isDrink=d=>d.cat==='sips';
 /* options: every add-on price is a placeholder */
 function optsFor(d){
-  const o=[];
+  const o=[];if(!d||d.fc)return o;
   if(isDrink(d)){
     o.push({k:'size',h:'Size',c:[['reg',d.por,0],['lg',d.id==='hot-choc'?'350 ml':'500 ml',60]]});
     o.push({k:'milk',h:'Milk',c:[['dairy','Dairy',0,'#FFFDF8'],['oat','Oat',40,'#EBD9B8'],['almond','Almond',50,'#E3CDB0']]});
@@ -30,7 +30,7 @@ function optText(d,op){return optsFor(d).map(g=>{const c=g.c.find(x=>x[0]===op[g
    the record. Talks to the guest menus through the claude.ai room lobby and,
    on one device, a BroadcastChannel. Bills also sync to the artifact's db when
    the owner is signed in. */
-const byId=Object.fromEntries(DD.map(d=>[d.id,d]));(window.FC_ITEMS||[]).forEach(d=>{if(!byId[d.id]){byId[d.id]=d;if(d.img&&typeof IMG==='object'&&!IMG[d.id])IMG[d.id]=d.img}});
+const byId=Object.fromEntries(DD.map(d=>[d.id,d]));(window.FC_ITEMS||[]).forEach(d=>{if(!byId[d.id]){d.tags=d.tags||[];d.por=d.por||'';byId[d.id]=d;if(d.img&&typeof IMG==='object'&&!IMG[d.id])IMG[d.id]=d.img}});
 const BASEP=Object.fromEntries(DD.map(d=>[d.id,d.p]));
 const MTH=[['','Classic','#3A2418','#F3E3CC'],['diwali','Diwali','#5A1414','#F2C94C'],['christmas','Christmas','#13402B','#B3261E'],['newyear','New Year','#111111','#E8CB74'],['holi','Holi','#4A1D6E','#E0457B']];
 function applyPrices(){const pr=D.prices||{};DD.forEach(d=>{const v=+pr[d.id];d.p=v>0&&v<100000?Math.round(v):BASEP[d.id]})}
@@ -873,6 +873,13 @@ document.addEventListener('fullscreenchange',()=>{fsPaint();setTimeout(fitFloor,
 document.addEventListener('keydown',e=>{if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/INPUT|TEXTAREA|SELECT/.test((e.target&&e.target.tagName)||''))fsToggle()});
 setInterval(fsPaint,1000);fsPaint();
 
+/* a phone closed the menu: forget it and tell the counter */
+function noteGone(list){try{const ts=new Set(list.map(v=>v&&v.g&&String(v.g.t)).filter(Boolean));
+  ts.forEach(t=>{if([...G.values()].some(v=>v.g&&String(v.g.t)===t&&v.src!=='demo'))return;if(BOOT)return;
+    let open=false;try{const s=tstate(t);open=!!(s&&s.oo&&s.oo.length)}catch(e){}
+    toast('done',t,`Table ${t} · closed the menu`,open?'Order is still open at this table':'Left without ordering')});
+  softPaint()}catch(e){}}
+setInterval(()=>{const now=Date.now(),gone=[];G.forEach((v,k)=>{const lim=v.src==='bc'?10000:v.src==='db'?60000:v.src==='relay'?15*60e3:0;if(lim&&now-v.at>lim){gone.push(v);G.delete(k)}});if(gone.length){noteGone(gone);try{paintLive();paint()}catch(e){}}},10000);
 })();
 
 /* floor plan size control (− / +), remembered on this device */
@@ -883,10 +890,3 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   const d=+b.dataset.fpz;FPZ=d===0?1:Math.round(Math.min(1.6,Math.max(.6,FPZ+d*.1))*10)/10;try{localStorage.setItem('mw_fpz',FPZ)}catch(_){}fpzApply()},true);
 fpzApply();
 
-/* a phone closed the menu: forget it and tell the counter */
-function noteGone(list){try{const ts=new Set(list.map(v=>v&&v.g&&String(v.g.t)).filter(Boolean));
-  ts.forEach(t=>{if([...G.values()].some(v=>v.g&&String(v.g.t)===t&&v.src!=='demo'))return;if(BOOT)return;
-    let open=false;try{const s=tstate(t);open=!!(s&&s.oo&&s.oo.length)}catch(e){}
-    toast('done',t,`Table ${t} · closed the menu`,open?'Order is still open at this table':'Left without ordering')});
-  softPaint()}catch(e){}}
-setInterval(()=>{const now=Date.now(),gone=[];G.forEach((v,k)=>{const lim=v.src==='bc'?10000:v.src==='db'?60000:v.src==='relay'?15*60e3:0;if(lim&&now-v.at>lim){gone.push(v);G.delete(k)}});if(gone.length){noteGone(gone);try{paintLive();paint()}catch(e){}}},10000);

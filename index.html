@@ -4384,7 +4384,7 @@ const ITEMS=[
  {id:'h17',o:'h',n:'Tres Leches',d:'Sponge cake soaked in three kinds of milk',p:260,v:1,im:'tres-leches'},
  {id:'h18',o:'h',n:'Blueberry Cheesecake',d:'Creamy baked cheesecake, blueberry topping',p:290,v:1,im:'cheesecake'},
  {id:'h19',o:'h',n:'Choco Chip Cookies',d:'Eggless, chewy, baked fresh · 2 pcs',p:150,v:1,im:'cookies'}];
-const OBY=Object.fromEntries(OUT.map(o=>[o.k,o])),IBY=Object.fromEntries(ITEMS.map(i=>[i.id,i]));window.__FCD={ITEMS,OBY,IBY,ppl:()=>{try{return +ss.get('ppl',0)||0}catch(e){return 0}}};
+const OBY=Object.fromEntries(OUT.map(o=>[o.k,o])),IBY=Object.fromEntries(ITEMS.map(i=>[i.id,i]));window.__FCD={ITEMS,OBY,IBY,get ss(){return ss},ppl:()=>{try{return +ss.get('ppl',0)||0}catch(e){return 0}}};
 const BASE=Object.fromEntries(ITEMS.map(i=>[i.id,i.p]));
 const STEPS=['New','Preparing','Ready','Collected'];
 const THEMES=[['','Classic'],['diwali','Diwali'],['holi','Holi'],['christmas','Christmas'],['newyear','New Year']];
