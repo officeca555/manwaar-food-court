@@ -2785,6 +2785,7 @@ function dbLive(p){if(!LDB)return;const sig=JSON.stringify({...p.g,ts:0});if(sig
 (async()=>{try{for(let i=0;i<120&&!(window.claude&&typeof claude.use==='function');i++)await new Promise(r=>setTimeout(r,100));
   if(!(window.claude&&typeof claude.use==='function'))return;const db=await claude.use('db');if(!db)return;LDB=db;
   db.doc('live/ctr').onSnapshot(sn=>{const v=sn&&typeof sn.data==='function'?sn.data():null;if(!v||!v.ctr||Date.now()-(+v.ts||0)>90000)return;CTR.dbAt=Date.now();hearCtr(v.ctr)},()=>{});
+    try{if(window.__mwSB&&!window.__CTR){window.__mwSB.channel('mw-ctr-ba',{config:{broadcast:{self:false}}}).on('broadcast',{event:'ctr'},m=>{const v=m&&m.payload;if(!v||!v.ctr)return;CTR.dbAt=Date.now();hearCtr(v.ctr)}).subscribe()}}catch(e){}
   setInterval(()=>{const v=CTR.__lastDb;},60000);
   dbLive(gPresence());setInterval(()=>dbLive(gPresence()),20000)}catch(e){}})();
 function rlSend(){if(!RL.t)return;try{fetch('https://ntfy.sh/'+RL.t,{method:'POST',body:JSON.stringify({peer:LK.peer,p:gPresence()})}).catch(()=>{})}catch(e){}}
@@ -2802,7 +2803,7 @@ function hearCtr(c){if(!c||typeof c!=='object')return;
   const et=c.eta&&typeof c.eta==='object'?c.eta:{};S.orders.forEach(o=>{const v=+et[o.uid];if(v>0)CTR.eta[o.uid]=v});
   const ms=c.msg&&typeof c.msg==='object'?c.msg[tableNo]:null;
   if(Array.isArray(ms))ms.slice(-3).forEach(m=>{if(!Array.isArray(m)||typeof m[0]!=='string'||msgSeen.has(m[0]))return;msgSeen.add(m[0]);tstore.set('msgseen',[...msgSeen].slice(-30));
-    if(Date.now()-(+m[2]||0)<30*60e3){const tx=String(m[1]||'').slice(0,140),col=/collect/i.test(tx);inboxAdd(col?'Please collect your order':'Message from Bake Affair',tx,col?'collect':'msg',m[0]);pinMsg(col?'collect':'msg',col?'Your order is ready':'Message from Bake Affair',tx);if(col){ding();setTimeout(ding,700)}notify({ic:'chat',t:col?'Please collect your order':'Message from Bake Affair',s:tx,src:'Bake Affair counter',ms:9000,sound:true,noInbox:1})}});
+    if(Date.now()-(+m[2]||0)<30*60e3){const tx=String(m[1]||'').slice(0,140),col=/collect/i.test(tx);inboxAdd(col?'Please collect your order':'Message from Bake Affair',tx,col?'collect':'msg',m[0]);pinMsg(col?'collect':'msg',col?'Your order is ready':'Message from Bake Affair',tx);if(col){ding();setTimeout(ding,700);if(window.mwCollectFS&&!window.__CTR)window.mwCollectFS({table:tableNo,text:tx})}notify({ic:'chat',t:col?'Please collect your order':'Message from Bake Affair',s:tx,src:'Bake Affair counter',ms:9000,sound:true,noInbox:1})}});
   if(Array.isArray(c.so))setSold(c.so.filter(x=>typeof x==='string'&&byId[x]));
   if(c.cfg)applyCfg(c.cfg);
   const rq=c.rq&&typeof c.rq==='object'?c.rq:{};CTR.rq[tableNo]=rq[tableNo];
@@ -2975,5 +2976,42 @@ function drawQr(){const el=$('#upiQr');if(!el)return;loadQr().then(()=>{const q=
 .mwp-tick path{stroke:#5FD39A;stroke-dasharray:40;stroke-dashoffset:40;animation:mwdraw .4s ease .45s forwards}
 @keyframes mwdraw{to{stroke-dashoffset:0}}
 </style>
+<script>
+/* full-screen "Please collect your order" (sent from Manwaar Counter) */
+(function(){if(window.mwCollectFS)return;
+var st=document.createElement('style');st.textContent=[
+'.mwfs{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:32px 24px calc(28px + env(safe-area-inset-bottom));text-align:center;color:#FFF3DA;background:radial-gradient(120% 80% at 50% 20%,#9A1F33,#4A0A16 70%);animation:mwfsIn .35s ease;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}',
+'@keyframes mwfsIn{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:none}}',
+'.mwfs-ic{position:relative;width:132px;height:132px;display:flex;align-items:center;justify-content:center;font-size:64px;margin-bottom:6px}',
+'.mwfs-ic:before,.mwfs-ic:after{content:"";position:absolute;inset:0;border-radius:50%;border:3px solid #F3D58C;animation:mwfsR 1.6s ease-out infinite}',
+'.mwfs-ic:after{animation-delay:.8s}',
+'@keyframes mwfsR{0%{transform:scale(.7);opacity:1}100%{transform:scale(1.6);opacity:0}}',
+'.mwfs-ic span{position:relative;width:112px;height:112px;border-radius:50%;background:#F3D58C;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 30px rgba(0,0,0,.35);animation:mwfsS .6s ease-in-out infinite alternate}',
+'@keyframes mwfsS{from{transform:rotate(-10deg)}to{transform:rotate(10deg)}}',
+'.mwfs small{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:#F3D58C;font-weight:700}',
+'.mwfs h2{margin:0;font-size:34px;line-height:1.1;font-family:Georgia,"Times New Roman",serif;font-weight:700;color:#fff}',
+'.mwfs p{margin:0;font-size:16px;line-height:1.45;color:#F6E7D2;max-width:340px}',
+'.mwfs ul{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;width:100%;max-width:340px}',
+'.mwfs li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.1);border:1px solid rgba(243,213,140,.35);font-size:15px;font-weight:600}',
+'.mwfs li b{font-size:20px;color:#F3D58C}',
+'.mwfs button{margin-top:14px;width:100%;max-width:340px;height:58px;border-radius:18px;border:0;background:#F3D58C;color:#4A0A16;font-size:18px;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,.3)}'
+].join('\n');document.head.appendChild(st);
+var AC=null,tm=0;
+function ding(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();var t0=AC.currentTime;[[784,0],[1047,.16],[1319,.32]].forEach(function(n){var o=AC.createOscillator(),g=AC.createGain();o.frequency.value=n[0];o.connect(g);g.connect(AC.destination);g.gain.setValueAtTime(.0001,t0+n[1]);g.gain.exponentialRampToValueAtTime(.3,t0+n[1]+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+n[1]+.7);o.start(t0+n[1]);o.stop(t0+n[1]+.75)})}catch(e){}}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+/* o = {table, text, items:[[label, token]]} */
+window.mwCollectFS=function(o){o=o||{};var old=document.querySelector('.mwfs');if(old)old.remove();clearInterval(tm);
+  var d=document.createElement('div');d.className='mwfs';d.setAttribute('role','alertdialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Please collect your order');
+  d.innerHTML='<div class="mwfs-ic"><span>📣</span></div><small>'+(o.table?'Table '+esc(o.table)+' · ':'')+'Manwaar Counter</small><h2>Please collect<br>your order</h2>'+
+    '<p>'+esc(o.text||'Your food is ready at the counter.')+'</p>'+
+    (o.items&&o.items.length?'<ul>'+o.items.map(function(i){return '<li><span>'+esc(i[0])+'</span>'+(i[1]?'<b>#'+esc(i[1])+'</b>':'')+'</li>'}).join('')+'</ul>':'')+
+    '<button type="button">OK, I\'m coming</button>';
+  document.body.appendChild(d);
+  var n=0;function alert1(){ding();try{navigator.vibrate&&navigator.vibrate([400,150,400,150,400])}catch(e){}}
+  alert1();tm=setInterval(function(){if(++n>=8||!document.body.contains(d)){clearInterval(tm);return}alert1()},4000);
+  d.querySelector('button').addEventListener('click',function(){clearInterval(tm);try{navigator.vibrate&&navigator.vibrate(0)}catch(e){}d.remove()});
+  try{d.querySelector('button').focus()}catch(e){}};
+})();
+</script>
 </body>
 </html>

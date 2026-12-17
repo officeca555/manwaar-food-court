@@ -123,9 +123,11 @@ function tableSvg(t){const s=tstate(t.id),v=vis(s),[w,h]=dims(t),n=Math.min(t.se
   return `<g class="ft v-${v}${call?' call':''}${lateBy(s,v)&&!UI.edit?' late':''}${sel?' sel':''}" data-ft="${esc(t.id)}" transform="translate(${t.x} ${t.y})" tabindex="0" role="button" aria-label="Table ${esc(t.id)}, ${esc(lab)}">
     ${ring}${cs}${top}<text class="no" y="${amt&&h>=70?-2:7}">${esc(t.id)}</text>${amt&&h>=70?`<text class="amt" y="20">${rs(s.amt)}${s.pre?' ✓':''}</text>`:''}${s.pre&&!UI.edit&&h>=70?`<text class="pdt" y="${-h/2+14}">PAID</text>`:''}
     <text class="lb" y="${(t.shape==='round'?w/2:h/2)+(call?48:t.shape==='sofa'?40:32)}">${esc(lab)}</text>
-    ${!UI.edit&&s.cart&&s.cart.length?`<text class="cart" y="${(t.shape==='round'?w/2:h/2)+(call?48:t.shape==='sofa'?40:32)+17}">${esc(cartTxt(s.cart))}</text>`:''}
+    ${!UI.edit&&s.cart&&s.cart.length?`<text class="cart" y="${(t.shape==='round'?w/2:h/2)+(call?48:t.shape==='sofa'?40:32)+17}">${esc(cartShort(s.cart))}</text>`:''}
   </g>`}
-function cartTxt(c,max=2){const L=c.map(l=>(l.q>1?l.q+'× ':'')+byId[l.id].n);return '🛒 '+L.slice(0,max).join(', ')+(L.length>max?` +${L.length-max}`:'')}
+const shortN=n=>String(n||'').split(' · ')[0];
+function cartShort(c){const q=c.reduce((a,l)=>a+l.q,0),tot=c.reduce((a,l)=>a+(byId[l.id]?byId[l.id].p*l.q:0),0);return `🛒 ${q} item${q>1?'s':''} · ${rs(tot)}`}
+function cartTxt(c,max=2){const L=c.map(l=>(l.q>1?l.q+'× ':'')+shortN(byId[l.id].n));return '🛒 '+L.slice(0,max).join(', ')+(L.length>max?` +${L.length-max}`:'')}
 function cartHtml(s){if(!s.cart||!s.cart.length)return '';const tot=s.cart.reduce((a,l)=>a+(byId[l.id]?byId[l.id].p*l.q:0),0);
   return `<div class="dr-sec cartsec"><h3><span>🛒 In their cart · not ordered yet</span><span>${rs(tot)}</span></h3><ul class="cartl">${s.cart.map(l=>`<li>${img(l.id)}<b>${l.q}× ${esc(byId[l.id].n)}</b>${l.who?`<small>${esc(l.who)}</small>`:''}<em>${rs((byId[l.id].p||0)*l.q)}</em></li>`).join('')}</ul></div>`}
 /* phone: the same café, stacked vertically so every table fits on screen */
@@ -255,7 +257,11 @@ function cPresence(full=true){
 let lastP='';
 let ldbSig='',ldbAt=0;function dbLiveCtr(p,force){try{if(!DB)return}catch(e){return}const sig=JSON.stringify({...p.ctr,ts:0});if(!force&&sig===ldbSig&&Date.now()-ldbAt<20000)return;ldbSig=sig;ldbAt=Date.now();try{DB.doc('live/ctr').set({ctr:p.ctr,ts:Date.now()}).catch(()=>{ldbSig=''})}catch(e){}}
 setInterval(()=>{try{dbLiveCtr(cPresence())}catch(e){}},20000);
-function push(){const p=cPresence(),s=JSON.stringify({...p.ctr,ts:0});dbLiveCtr(p);if(s===lastP)return;lastP=s;if(room)room.presence(p).catch(()=>{});bcPost({k:'p',peer:BCID,p});if(typeof RL!=='undefined')rlSend(p)}
+/* instant line to every guest phone (Supabase broadcast); the database copy stays as a backup */
+let BUS=null;try{if(window.__mwSB){BUS=window.__mwSB.channel('mw-ctr-ba',{config:{broadcast:{self:false}}});BUS.subscribe()}}catch(e){}
+function busSend(p){try{BUS&&BUS.send({type:'broadcast',event:'ctr',payload:{ctr:p.ctr,ts:Date.now()}})}catch(e){}}
+setInterval(()=>{try{busSend(cPresence())}catch(e){}},10000);
+function push(){const p=cPresence(),s=JSON.stringify({...p.ctr,ts:0});dbLiveCtr(p);if(s===lastP)return;lastP=s;busSend(p);if(room)room.presence(p).catch(()=>{});bcPost({k:'p',peer:BCID,p});if(typeof RL!=='undefined')rlSend(p)}
 const BCID=Math.random().toString(36).slice(2,10);let bc=null;
 function bcPost(m){try{bc&&bc.postMessage(m)}catch(e){}}
 try{bc=new BroadcastChannel('manwaar-bakeaffair');bc.onmessage=e=>{const m=e.data;if(!m||typeof m!=='object')return;
@@ -479,7 +485,7 @@ function liveView(){const N=needs(),S=tables().map(t=>[t,tstate(t)]),busy=S.filt
   ${S.filter(([t,s])=>!UI.flt||grpOf(s)===UI.flt).map(([t,s])=>{const L=tOf(t),nd=byT.get(t)||[],n0=nd[0];
     const names=s.lt?[...s.lt.names]:[...new Set(s.oo.flatMap(o=>o.L.map(l=>l.who).filter(Boolean)))];
     const g=s.lt?(s.lt.n||0):s.oo.length?(names.length||1):0;
-    const items=s.oo.flatMap(o=>o.L);const ord=(items.length?items.map(l=>l.q+'× '+byId[l.id].n).join(', '):'')+(s.cart&&s.cart.length?(items.length?' · ':'')+cartTxt(s.cart,6)+' (not sent)':'')||'—';
+    const items=s.oo.flatMap(o=>o.L);const ord=(items.length?items.map(l=>l.q+'× '+shortN(byId[l.id].n)).join(', '):'')+(s.cart&&s.cart.length?(items.length?' · ':'')+cartTxt(s.cart,6)+' (not sent)':'')||'—';
     return `<div class="gr st-${s.k} v-${vis(s)} ${nd.length?'needs':''}" role="row">
     <button class="tno mt" data-table="${esc(t)}" aria-label="Open table ${esc(t)}">${miniTable(t)}</button>
     <button class="sts" data-table="${esc(t)}"><i></i><span>${esc(s.lb)}</span>${nd.filter(x=>x.k==='call').map(x=>`<em class="flag">${esc(x.what)}</em>`).join('')}</button>
