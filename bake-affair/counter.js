@@ -262,7 +262,7 @@ setInterval(()=>{bcPost({k:'p',peer:BCID,p:cPresence()});push();paintLive()},200
   const r=await claude.use('room');if(r){room=r;
     r.onConnection(c=>{roomOn=c;paintLive();if(c){lastP='';push()}},()=>{roomOn=false;paintLive()});
     r.onPeers(ch=>{const keep=new Set();ch.peers.forEach(p=>{if(p.sameTab||!p.presence||!p.presence.g)return;keep.add('room:'+p.peer);ingest(p.presence.g,'room',p.peer)});
-      [...G.keys()].forEach(k=>{if(k.startsWith('room:')&&!keep.has(k))G.delete(k)});paintLive();paint()},()=>{roomOn=false;paintLive()});
+      const gone=[];[...G.keys()].forEach(k=>{if(k.startsWith('room:')&&!keep.has(k)){gone.push(G.get(k));G.delete(k)}});if(gone.length)noteGone(gone);paintLive();paint()},()=>{roomOn=false;paintLive()});
     lastP='';push()}
   const db=await claude.use('db');if(db)initDb(db);
 }catch(e){}})();
@@ -282,7 +282,7 @@ if(RL.t){(async()=>{try{const r=await fetch('https://ntfy.sh/'+RL.t+'/json?poll=
 
 /* bills also live in the artifact's database when the owner is signed in */
 let DB=null;
-function initDb(db){DB=db;try{db.collection('live').onSnapshot(snap=>{let ch=0;snap.docs.forEach(d=>{if(d.id==='ctr')return;const v=d.data();if(!v||!v.g||typeof v.g!=='object'||Date.now()-(+v.ts||0)>60000)return;ingest(v.g,'db',String(d.id).slice(2,14));const e=G.get('db:'+String(d.id).slice(2,14));if(e)e.at=+v.ts;ch=1});if(ch){paintLive();paint()}},()=>{})}catch(e){}dbLiveCtr(cPresence(),true);try{db.doc('settings/menu').onSnapshot(sn=>{const v=sn&&typeof sn.data==='function'?sn.data():null;if(!v||typeof v!=='object')return;if((+v.upd||0)<=(+D.cfgUpd||0))return;D.cfgUpd=+v.upd||0;D.prices=v.pr&&typeof v.pr==='object'?v.pr:{};D.mtheme=MTH.some(t=>t[0]===v.th)?v.th:'';D.mmode=['light','auto','sunset'].includes(v.md)?v.md:'dark';applyPrices();save();lastP='';push();paint()},()=>{})}catch(e){}try{db.collection('bills').orderBy('at','desc').limit(500).onSnapshot(snap=>{let ch=false;
+function initDb(db){DB=db;try{db.collection('live').onSnapshot(snap=>{let ch=0;const here=new Set(snap.docs.filter(d=>d.id!=='ctr').map(d=>'db:'+String(d.id).slice(2,14)));const gone=[];[...G.keys()].forEach(k=>{if(k.startsWith('db:')&&!here.has(k)){gone.push(G.get(k));G.delete(k);ch=1}});if(gone.length)noteGone(gone);snap.docs.forEach(d=>{if(d.id==='ctr')return;const v=d.data();if(!v||!v.g||typeof v.g!=='object'||Date.now()-(+v.ts||0)>60000)return;ingest(v.g,'db',String(d.id).slice(2,14));const e=G.get('db:'+String(d.id).slice(2,14));if(e)e.at=+v.ts;ch=1});if(ch){paintLive();paint()}},()=>{})}catch(e){}dbLiveCtr(cPresence(),true);try{db.doc('settings/menu').onSnapshot(sn=>{const v=sn&&typeof sn.data==='function'?sn.data():null;if(!v||typeof v!=='object')return;if((+v.upd||0)<=(+D.cfgUpd||0))return;D.cfgUpd=+v.upd||0;D.prices=v.pr&&typeof v.pr==='object'?v.pr:{};D.mtheme=MTH.some(t=>t[0]===v.th)?v.th:'';D.mmode=['light','auto','sunset'].includes(v.md)?v.md:'dark';applyPrices();save();lastP='';push();paint()},()=>{})}catch(e){}try{db.collection('bills').orderBy('at','desc').limit(500).onSnapshot(snap=>{let ch=false;
   const gone=new Set(D.gone||[]);snap.docs.forEach(d=>{const b=d.data();if(!b||typeof b.no!=='string'||!Array.isArray(b.L)||gone.has(d.id))return;const i=D.bills.findIndex(x=>x.id===d.id);
     if(i<0){D.bills.push({...b,id:d.id});ch=true}else if((+b.upd||0)>(+D.bills[i].upd||0)){D.bills[i]={...b,id:d.id};ch=true}});
   if(ch){D.bills.sort((a,b)=>a.at-b.at);const mx=Math.max(D.seq,...D.bills.filter(b=>b.fy===fy(Date.now())).map(b=>+b.n||0));D.seq=mx;save();paint()}},()=>{DB=null;paintLive()})}catch(e){DB=null}}
@@ -882,3 +882,11 @@ function fpzHtml(){return `<div class="fpzc" role="group" aria-label="Floor plan
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-fpz]');if(!b)return;e.preventDefault();e.stopPropagation();
   const d=+b.dataset.fpz;FPZ=d===0?1:Math.round(Math.min(1.6,Math.max(.6,FPZ+d*.1))*10)/10;try{localStorage.setItem('mw_fpz',FPZ)}catch(_){}fpzApply()},true);
 fpzApply();
+
+/* a phone closed the menu: forget it and tell the counter */
+function noteGone(list){try{const ts=new Set(list.map(v=>v&&v.g&&String(v.g.t)).filter(Boolean));
+  ts.forEach(t=>{if([...G.values()].some(v=>v.g&&String(v.g.t)===t&&v.src!=='demo'))return;if(BOOT)return;
+    let open=false;try{const s=tstate(t);open=!!(s&&s.oo&&s.oo.length)}catch(e){}
+    toast('done',t,`Table ${t} · closed the menu`,open?'Order is still open at this table':'Left without ordering')});
+  softPaint()}catch(e){}}
+setInterval(()=>{const now=Date.now(),gone=[];G.forEach((v,k)=>{const lim=v.src==='bc'?10000:v.src==='db'?60000:v.src==='relay'?15*60e3:0;if(lim&&now-v.at>lim){gone.push(v);G.delete(k)}});if(gone.length){noteGone(gone);try{paintLive();paint()}catch(e){}}},10000);

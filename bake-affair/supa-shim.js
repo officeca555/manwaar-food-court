@@ -27,13 +27,23 @@
     emit(c)
   }).subscribe(function(st){ if(st==='SUBSCRIBED')Object.keys(loading).forEach(function(c){loading[c]=null;ensure(c)}) });
 
+  /* this page's own "I am here" docs (live/*, tbl/*): removed when the page closes or goes to the background */
+  var MINE={},EPH={live:1,tbl:1};
+  function bye(keep){var L=Object.keys(MINE);if(!L.length)return;
+    try{fetch(C.url+'/rest/v1/docs?path=in.('+L.map(function(p){return '"'+p.replace(/"/g,'')+'"'}).join(',')+')',{method:'DELETE',keepalive:true,headers:{apikey:C.key,Authorization:'Bearer '+C.key}}).catch(function(){})}catch(e){}
+    if(!keep)MINE={}}
+  function back(){Object.keys(MINE).forEach(function(p){var r=MINE[p],d=clone(r.data),now=Date.now();if(d&&typeof d==='object'){if('ts' in d)d.ts=now;if(d.g&&typeof d.g==='object'&&'ts' in d.g)d.g.ts=now}
+    sb.from('docs').upsert({path:p,col:r.col,id:r.id,data:d,updated_at:new Date(now).toISOString()}).then(function(){},function(){})})}
+  addEventListener('pagehide',function(){bye(false)});
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')bye(true);else back()});
+  window.__mwBye=function(){bye(false)};
   function snap(id,v){return {id:id,exists:v!=null,data:function(){return clone(v)==null?undefined:clone(v)}}}
   function listen(c,f,err){(L[c]||(L[c]=[])).push(f);ensure(c).then(f,function(e){if(err)err(e)});
     return function(){L[c]=(L[c]||[]).filter(function(x){return x!==f})}}
   function Doc(path){
     var c=path.split('/')[0],id=path.slice(c.length+1);
     return {id:id,path:path,
-      set:function(v){var d=clone(v);(cache[c]||(cache[c]={}))[id]=d;emit(c);
+      set:function(v){var d=clone(v);(cache[c]||(cache[c]={}))[id]=d;emit(c);if(EPH[c]&&id!=='ctr')MINE[NS+path]={col:NS+c,id:id,data:d};
         return sb.from('docs').upsert({path:NS+path,col:NS+c,id:id,data:d,updated_at:new Date().toISOString()}).then(function(r){if(r.error)throw r.error})},
       update:function(v){var d=Object.assign({},(cache[c]||{})[id]||{},clone(v));return this.set(d)},
       delete:function(){if(cache[c])delete cache[c][id];emit(c);
@@ -65,6 +75,8 @@
     function peers(){var st=ch.presenceState(),out=[];Object.keys(st).forEach(function(k){var a=st[k],x=a&&a[a.length-1];out.push({peer:k,presence:x&&x.p||null,sameTab:k===PEER})});return out}
     ch.on('presence',{event:'sync'},function(){var ps=peers();PB.forEach(function(f){try{f({peers:ps})}catch(e){}})});
     ch.subscribe(function(st){var v=st==='SUBSCRIBED';if(v===on&&st!=='CLOSED')return;on=v;CB.forEach(function(f){try{f(on)}catch(e){}});if(on&&mine)ch.track({p:mine})});
+    addEventListener('pagehide',function(){try{ch.untrack()}catch(e){}});
+    document.addEventListener('visibilitychange',function(){try{if(document.visibilityState==='hidden')ch.untrack();else if(on&&mine)ch.track({p:mine})}catch(e){}});
     return {peer:PEER,
       presence:function(p){mine=clone(p);return on?ch.track({p:mine}):Promise.resolve()},
       onConnection:function(f){CB.push(f);try{f(on)}catch(e){}return function(){CB=CB.filter(function(x){return x!==f})}},
