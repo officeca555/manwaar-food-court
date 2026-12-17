@@ -2162,6 +2162,24 @@ window.mwNutLine=function(arr){let kc=0,pr=0;arr.forEach(([n,q,k])=>{const [a,b]
 .gnav.hnav button.on::after{background:#B8913F!important}
 </style>
 <style data-fc>.gnav.hnav button.hcart,.gnav.hnav .hcart{color:#F6E3B4!important}</style>
+<style data-fc>
+/* smaller kitchen cards: 3 per row + ad tile */
+.hgrid{grid-template-columns:repeat(3,1fr)!important;gap:9px!important}
+.kc{padding:5px;border-radius:14px}
+.kc::before{inset:2px;border-radius:12px}
+.kcl{border-radius:10px}
+.kcf{justify-content:center;padding:6px 2px 1px;font-size:9.5px}
+.kcgo{display:none}
+.kcin{top:9px;right:9px;font-size:8.5px;padding:2px 6px}
+.kad{text-decoration:none;color:inherit}
+.kadp{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;
+  background:repeating-linear-gradient(135deg,#FFFDF8 0 9px,#FBF3E2 9px 18px)!important;box-shadow:inset 0 0 0 1px #D9BC7C,inset 0 0 0 4px #FFFDF8,inset 0 0 0 5px rgba(201,162,78,.45)!important}
+.kadp small{font-size:7.5px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#B8913F}
+.kadp b{font:700 17px/1.02 "Cormorant Garamond","Young Serif",serif;color:#6E1324}
+.kadp em{font-style:normal;font-size:8.5px;color:#8A6A44}
+.kadp i{font-style:normal;margin-top:3px;padding:3px 8px;border-radius:999px;background:#6E1324;color:#F6E3B4;font-size:8.5px;font-weight:800}
+.kad .kcf{color:#A8802F;font-weight:700}
+</style>
 </head>
 <body>
 <div class="toasts" id="toasts" aria-live="polite"></div>
@@ -4635,7 +4653,7 @@ if(!window.__ADT){window.__ADT=1;let hold=0,sx=null;
  document.addEventListener('touchend',e=>{if(sx==null)return;const d=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(d)>40){hold=Date.now();adGo(window.__AD+(d<0?1:-1))}},{passive:true});}
 function dashHtml(){const real=OUT.filter(o=>o.tm),rest=OUT.filter(o=>!o.tm);
   return moodLayer()+festBanner()+`
-  ${reorderHtml()}<div class="hdiv" id="brands"><i></i><span>Our Kitchens</span><i></i></div><div class="hgrid">${[...real,...rest].map(acard).join('')}</div>${flameHtml()}${sponsCard()}${lbHtml(false)}
+  ${reorderHtml()}<div class="hdiv" id="brands"><i></i><span>Our Kitchens</span><i></i></div><div class="hgrid">${[...real,...rest].map(acard).join('')}<a class="kc kad" href="tel:6350651667" aria-label="Your ad here, call to advertise"><span class="kcl kadp"><small>Sponsored</small><b>Your<br>Ad Here</b><em>Reach every table</em><i>Advertise →</i></span><span class="kcf"><span>Call 63506 51667</span></span></a></div>${flameHtml()}${sponsCard()}${lbHtml(false)}
   <div class="shd"><h2>Offers</h2><span class="soft">Sample offers</span></div><div class="offs"><div class="off" style="--oc:#D2552B"><small>Book Your Vibe players</small><b>₹50 off</b><span>at the food court after your game</span><i style="background-image:url(img/garlic-toast.webp)"></i></div><div class="off" style="--oc:#6E46C2"><small>Mix &amp; match</small><b>One tray</b><span>A croissant here, a kulcha there. Order from every brand without leaving your table.</span><i style="background-image:url(img/croissant.webp)"></i></div></div>
   <div class="shd"><h2>Popular foods</h2></div><div class="cats">${CATS.map(([k,n,im])=>`<button data-f="cat:${k}"><span style="background-image:url(img/t/${im}.webp)"></span>${esc(n)}</button>`).join('')}</div>
   
