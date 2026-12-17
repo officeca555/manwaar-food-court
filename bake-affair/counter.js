@@ -467,7 +467,7 @@ function liveView(){const N=needs(),S=tables().map(t=>[t,tstate(t)]),busy=S.filt
   const cook=Object.values(D.orders).filter(o=>!o.bill&&o.step===1).length,tb=todayBills().filter(b=>b.status==='paid');
   const byT=new Map();N.forEach(n=>{const L=byT.get(n.t)||[];L.push(n);byT.set(n.t,L)});
   return `<div class="c-h"><div><h1>Live floor</h1><p class="sumline"><span class="${N.length?'hot':''}"><b>${N.length}</b> need you</span><span><b>${cook}</b> cooking</span><span><b>${busy}/${S.length}</b> busy</span></p></div><p class="clock">${tm(Date.now())}</p></div>
-  ${notifBar()}<div class="lv-top"><div class="fp-box fp-live">${legendHtml()}${floorSvg()}${mobileFloor()}</div>
+  ${notifBar()}<div class="lv-top"><div class="fp-box fp-live">${fpzHtml()}${legendHtml()}${floorSvg()}${mobileFloor()}</div>
   ${groupsHtml(S)}</div>
   <section class="blk"><h2>${UI.flt?`${GRP.find(g=>g[0]===UI.flt)[1]} tables <button class="clr" data-flt="">Show all</button>`:'Every table'}</h2><div class="grid g-main" role="table" aria-label="All tables">
   <div class="gh" role="row"><span>Table</span><span>Status</span><span>Guests</span><span>Order</span><span>Time</span><span>Served</span><span class="r">Amount</span><span class="r">Action</span></div>
@@ -874,3 +874,11 @@ document.addEventListener('keydown',e=>{if((e.key==='f'||e.key==='F')&&!e.ctrlKe
 setInterval(fsPaint,1000);fsPaint();
 
 })();
+
+/* floor plan size control (− / +), remembered on this device */
+var FPZ=(()=>{try{return Math.min(1.6,Math.max(.6,parseFloat(localStorage.getItem('mw_fpz'))||1))}catch(e){return 1}})();
+function fpzApply(){document.documentElement.style.setProperty('--fpzs',FPZ);document.querySelectorAll('.fpzc span').forEach(x=>x.textContent=Math.round(FPZ*100)+'%')}
+function fpzHtml(){return `<div class="fpzc" role="group" aria-label="Floor plan size"><button type="button" data-fpz="-1" aria-label="Make floor plan smaller">−</button><span>${Math.round((FPZ||1)*100)}%</span><button type="button" data-fpz="1" aria-label="Make floor plan bigger">+</button><button type="button" data-fpz="0" class="fpzr" aria-label="Reset size">Reset</button></div>`}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-fpz]');if(!b)return;e.preventDefault();e.stopPropagation();
+  const d=+b.dataset.fpz;FPZ=d===0?1:Math.round(Math.min(1.6,Math.max(.6,FPZ+d*.1))*10)/10;try{localStorage.setItem('mw_fpz',FPZ)}catch(_){}fpzApply()},true);
+fpzApply();
