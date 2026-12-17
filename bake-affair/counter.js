@@ -102,7 +102,7 @@ function chairs(t){const [w,h]=dims(t),s=t.seats,C=[];const cw=26,ch=14;
 const tables=()=>D.layout.map(t=>t.id).sort((a,b)=>a-b);
 const tOf=id=>D.layout.find(t=>t.id===id);
 const ST_COL={free:'var(--line)',browsing:'#9B8EC4',cooking:'var(--amber)',eating:'var(--go)',asked:'var(--caramel)',billed:'var(--caramel)',paid:'var(--go)'};
-function seated(t,s){if(s.lt)return Math.max(1,s.lt.n||1);if(!s.oo.length)return 0;const pp=D.ppl&&D.ppl[t];if(pp&&Date.now()-pp.at<4*3600e3&&pp.at>Math.min(...s.oo.map(o=>o.at))-3*3600e3)return Math.max(1,pp.n);const w=new Set();s.oo.forEach(o=>o.L.forEach(l=>{if(l.who)w.add(l.who)}));return Math.max(1,w.size)}
+function seated(t,s){if(s.lt&&s.lt.n)return s.lt.n;if(!s.oo.length)return 0;const pp=D.ppl&&D.ppl[t];if(pp&&Date.now()-pp.at<4*3600e3&&pp.at>Math.min(...s.oo.map(o=>o.at))-3*3600e3)return Math.max(1,pp.n);const w=new Set();s.oo.forEach(o=>o.L.forEach(l=>{if(l.who)w.add(l.who)}));return Math.max(1,w.size)}
 /* what each table needs, as one colour */
 const VIS={free:['Free','var(--v-free)'],paid:['Paid','var(--v-eat)'],seat:['Seated','var(--v-seat)'],new:['New order','var(--v-new)'],cook:['Cooking','var(--v-cook)'],
   ready:['Food ready','var(--v-ready)'],eat:['Eating','var(--v-eat)'],bill:['Wants bill','var(--v-bill)'],collect:['Collect','var(--v-bill)'],clean:['To clear','var(--v-bill)']};
@@ -161,7 +161,7 @@ function tablesView(){const S=tables().map(t=>[t,tstate(t)]);const busy=S.filter
   ${mode==='list'&&!UI.edit?listTiles(S):`<div class="fp-wrap ${UI.edit?'edit':''}"><div class="fp-box ${UI.edit?'editing':''}">${UI.edit?'':legendHtml()}${floorSvg()}${UI.edit?'':mobileFloor()}</div>${UI.edit?inspector():''}</div>`}`}
 function listTiles(S){return `<div class="c-floor">${S.map(([t,s])=>`<button class="tb ${s.k}" data-table="${t}"><span class="tb-n"><small>T</small>${t}</span>${s.amt?`<span class="tb-a">${rs(s.amt)}</span>`:''}
     ${s.calls.length||s.rq?`<span class="tb-fl">${s.calls.length?`<span title="Waiter call">${sv('bell')}</span>`:''}${s.rq?`<span class="b" title="Wants the bill">${sv('bill')}</span>`:''}</span>`:''}
-    <span class="tb-s"><i></i>${esc(s.lb)}</span><span class="tb-p">${s.items?`${s.served}/${s.items} served · ${mins(s.since)} min`:s.lt?`${s.lt.n||1} guest${(s.lt.n||1)>1?'s':''} looking`:(tOf(t)?.seats||'')+' seats'}</span></button>`).join('')}</div>`}
+    <span class="tb-s"><i></i>${esc(s.lb)}</span><span class="tb-p">${s.items?`${s.served}/${s.items} served · ${mins(s.since)} min`:s.lt?(s.lt.n?`${s.lt.n} guest${s.lt.n>1?'s':''} looking`:'Someone is looking'):(tOf(t)?.seats||'')+' seats'}</span></button>`).join('')}</div>`}
 function inspector(){const t=tOf(UI.sel);
   if(!t)return `<aside class="fp-ins"><h3>Your layout</h3><p class="hint">${D.layout.length} tables · ${D.layout.reduce((a,x)=>a+x.seats,0)} seats.</p><p class="hint">Drag tables into place. Tap a table to edit it.</p>
     <div class="demo-b" style="margin-top:14px"><button class="c-btn" data-addt>${sv('plus')}Add a table</button><button class="c-btn" data-resetl>Reset to the sample layout</button></div></aside>`;
@@ -478,7 +478,7 @@ function liveView(){const N=needs(),S=tables().map(t=>[t,tstate(t)]),busy=S.filt
   <div class="gh" role="row"><span>Table</span><span>Status</span><span>Guests</span><span>Order</span><span>Time</span><span>Served</span><span class="r">Amount</span><span class="r">Action</span></div>
   ${S.filter(([t,s])=>!UI.flt||grpOf(s)===UI.flt).map(([t,s])=>{const L=tOf(t),nd=byT.get(t)||[],n0=nd[0];
     const names=s.lt?[...s.lt.names]:[...new Set(s.oo.flatMap(o=>o.L.map(l=>l.who).filter(Boolean)))];
-    const g=s.lt?(s.lt.n||1):s.oo.length?(names.length||1):0;
+    const g=s.lt?(s.lt.n||0):s.oo.length?(names.length||1):0;
     const items=s.oo.flatMap(o=>o.L);const ord=(items.length?items.map(l=>l.q+'× '+byId[l.id].n).join(', '):'')+(s.cart&&s.cart.length?(items.length?' · ':'')+cartTxt(s.cart,6)+' (not sent)':'')||'—';
     return `<div class="gr st-${s.k} v-${vis(s)} ${nd.length?'needs':''}" role="row">
     <button class="tno mt" data-table="${esc(t)}" aria-label="Open table ${esc(t)}">${miniTable(t)}</button>

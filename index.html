@@ -5060,8 +5060,9 @@ var css=document.createElement('style');css.textContent=[
 function pplKey(t){return 'mw_ppl_'+(t||tbl()||'')}
 function setPpl(n){ssSet(pplKey(),n);try{F().ss.set('ppl',n)}catch(e){}}
 function ppl(){if(!/^#t-\d+\/[a-z]$/.test(location.hash)){try{var f0=+F().ppl();if(f0>0){ssSet(pplKey(),f0);return Math.min(12,f0)}}catch(e){}}var v=+ssGet(pplKey(),0);if(v>0)return Math.min(12,v);
-  try{if(/^#t-\d+\/[a-z]$/.test(location.hash)&&window.__BAX&&window.__BAX.seats){var s=+window.__BAX.seats();if(s>0)return s}}catch(e){}
-  try{var f=+F().ppl();if(f>0)return Math.min(12,f)}catch(e){}return 2}
+  /* the full brand menu's own people picker counts only once the guest answered it */
+  try{var bm=(location.hash||'').match(/^#t-\d+\/([a-z])$/);if(bm&&window.__BAX&&window.__BAX.seats&&sessionStorage.getItem('ba_'+bm[1]+'_asked')){var s=+window.__BAX.seats();if(s>0)return s}}catch(e){}
+  try{var f=+F().ppl();if(f>0)return Math.min(12,f)}catch(e){}return 0}
 function setMode(k,m){var o=ssGet('mw_mode',{});o[k]=m;ssSet('mw_mode',o)}
 function modeOf(k){return (ssGet('mw_mode',{})||{})[k]||''}
 /* takeaway orders are marked on the ticket, so the outlet sees "Takeaway" and the table counter skips them */

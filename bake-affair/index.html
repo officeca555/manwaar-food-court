@@ -2729,7 +2729,7 @@ const LK={room:null,bc:null,peer:Math.random().toString(36).slice(2,10),last:'',
 function gPresence(){
   const nm=id=>(S.members.find(m=>m.id===id)||{}).name||'';
   const O=S.orders.slice(-6).map(o=>({u:o.uid,no:o.no,at:o.at,a:o.addon?1:0,tt:o.total,by:nm(o.by),L:o.lines.slice(0,24).map(l=>[l.id,l.qty,l.op||{},nm(l.by)])}));
-  const g={v:1,t:String(tableNo),me:ME.id,nm:nm(ME.id),n:S.seats,tr:count(),C:S.lines.slice(0,20).map(l=>[l.id,l.qty,nm(l.by)]),O,call:(typeof call!=='undefined'&&call)?{k:call.k,at:call.at}:null,bill:billReq,pc:paidClaim,ts:Date.now()};
+  const g={v:1,t:String(tableNo),me:ME.id,nm:nm(ME.id),n:store.get('asked',0)?S.seats:0,tr:count(),C:S.lines.slice(0,20).map(l=>[l.id,l.qty,nm(l.by)]),O,call:(typeof call!=='undefined'&&call)?{k:call.k,at:call.at}:null,bill:billReq,pc:paidClaim,ts:Date.now()};
   while(JSON.stringify(g).length>3500&&g.O.length>1)g.O.shift();
   return {g};
 }
