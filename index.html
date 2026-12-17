@@ -5168,7 +5168,7 @@ async function beat(force){var sb=window.__mwSB,t=tbl();if(!sb||document.visibil
     for(var k=0;k<T.length;k++){var x=T[k],d=x.data,u=uidOf(x.id),step=+S[u];
       /* the counter moved it on: the guest's food court order follows */
       if(step>0&&step>(+d.st||0)){var sAt=(d.sAt||[d.at]).slice();sAt[Math.min(3,step)]=now;var nd=Object.assign({},d,{st:Math.min(3,step),sAt:sAt});await sb.from('docs').upsert({path:'tickets/'+x.id,col:'tickets',id:x.id,data:nd,updated_at:new Date().toISOString()});d=nd}
-      if((+d.st||0)<3)O.push({u:u,no:String(d.no||'').slice(0,5),at:+d.at||now,a:0,tt:(d.L||[]).reduce(function(a,l){return a+(+l.p||0)*(+l.q||1)},0),by:String(d.who||'').slice(0,14),
+      if((+d.st||0)<3)O.push({u:u,no:String(d.no||'').slice(0,5),at:+d.at||now,a:0,pd:d.paid?1:0,tt:(d.L||[]).reduce(function(a,l){return a+(+l.p||0)*(+l.q||1)},0),by:String(d.who||'').slice(0,14),
         L:(d.L||[]).slice(0,24).map(function(l){return [l.id,+l.q||1,{},'',String(l.n||'').slice(0,80),+l.p||0]})})}
     var C=cartLines();
     var g={v:1,t:t,me:pid,nm:'Food court guest',n:ppl(),tr:C.reduce(function(a,l){return a+(+l[1]||0)},0),C:C,O:O.slice(-6),call:null,bill:null,pc:null,ts:now};

@@ -102,7 +102,7 @@ function chairs(t){const [w,h]=dims(t),s=t.seats,C=[];const cw=26,ch=14;
 const tables=()=>D.layout.map(t=>t.id).sort((a,b)=>a-b);
 const tOf=id=>D.layout.find(t=>t.id===id);
 const ST_COL={free:'var(--line)',browsing:'#9B8EC4',cooking:'var(--amber)',eating:'var(--go)',asked:'var(--caramel)',billed:'var(--caramel)',paid:'var(--go)'};
-function seated(t,s){if(s.lt)return Math.max(1,s.lt.n||1);if(!s.oo.length)return 0;const w=new Set();s.oo.forEach(o=>o.L.forEach(l=>{if(l.who)w.add(l.who)}));return Math.max(1,w.size)}
+function seated(t,s){if(s.lt)return Math.max(1,s.lt.n||1);if(!s.oo.length)return 0;const pp=D.ppl&&D.ppl[t];if(pp&&Date.now()-pp.at<4*3600e3&&pp.at>Math.min(...s.oo.map(o=>o.at))-3*3600e3)return Math.max(1,pp.n);const w=new Set();s.oo.forEach(o=>o.L.forEach(l=>{if(l.who)w.add(l.who)}));return Math.max(1,w.size)}
 /* what each table needs, as one colour */
 const VIS={free:['Free','var(--v-free)'],paid:['Paid','var(--v-eat)'],seat:['Seated','var(--v-seat)'],new:['New order','var(--v-new)'],cook:['Cooking','var(--v-cook)'],
   ready:['Food ready','var(--v-ready)'],eat:['Eating','var(--v-eat)'],bill:['Wants bill','var(--v-bill)'],collect:['Collect','var(--v-bill)'],clean:['To clear','var(--v-bill)']};
@@ -110,7 +110,7 @@ function vis(s){if(s.bill)return 'collect';if(s.rq&&s.oo.length)return 'bill';if
   if(s.oo.some(o=>o.step===1))return 'cook';if(s.oo.length)return 'eat';if(s.cl)return 'clean';if(s.k==='paid')return 'paid';if(s.k==='browsing')return 'seat';return 'free'}
 function needTxt(s,v){if(s.calls.length)return NEEDS[s.calls[0][1].k]+'!';
   return {free:'Free',paid:'Paid ✓',clean:'🧹 Clear the table',seat:s.tr?`Choosing · ${s.tr} in cart`:''+(s.lt&&s.lt.ph&&s.lt.ph.size>1?s.lt.ph.size+' phones · ':'')+'Looking at menu',new:'Accept order',cook:'Cooking · '+tm(Math.min(...s.oo.filter(o=>o.step===1).map(etaOf))),
-    ready:'Serve food',eat:'Eating',bill:'Make the bill',collect:s.bill&&s.bill.claim?'Paid? Check UPI':'Collect '+rs(s.amt)}[v]+(lateBy(s,v)?` · ${lateBy(s,v)} min`:'')}
+    ready:'Serve food',eat:s.pre?'Eating · Paid ✓':'Eating',bill:s.pre?'Paid ✓ · close it':'Make the bill',collect:s.bill&&s.bill.claim?'Guest says paid · check UPI':'Collect '+rs(s.amt)}[v]+(s.pre&&['new','cook','ready'].includes(v)?' · Paid':'')+(lateBy(s,v)?` · ${lateBy(s,v)} min`:'')}
 function lateBy(s,v){const now=Date.now();if(v==='new'){const o=s.oo.filter(o=>o.step===0).sort((a,b)=>a.at-b.at)[0];const m=o?Math.floor((now-o.at)/60000):0;return m>=3?m:0}
   if(v==='ready'){const o=s.oo.filter(o=>o.step===2).sort((a,b)=>(a.sAt[2]||a.at)-(b.sAt[2]||b.at))[0];const m=o?Math.floor((now-(o.sAt[2]||o.at))/60000):0;return m>=5?m:0}return 0}
 function tableSvg(t){const s=tstate(t.id),v=vis(s),[w,h]=dims(t),n=Math.min(t.seats,seated(t,s));
@@ -121,7 +121,7 @@ function tableSvg(t){const s=tstate(t.id),v=vis(s),[w,h]=dims(t),n=Math.min(t.se
   const ring=call?(t.shape==='round'?`<circle class="ring" r="${w/2+30}"/>`:`<rect class="ring" x="${-w/2-30}" y="${-h/2-30}" width="${w+60}" height="${h+60}" rx="22"/>`):'';
   const lab=UI.edit?`${t.seats} seats`:needTxt(s,v),amt=s.amt&&!UI.edit&&v!=='collect';
   return `<g class="ft v-${v}${call?' call':''}${lateBy(s,v)&&!UI.edit?' late':''}${sel?' sel':''}" data-ft="${esc(t.id)}" transform="translate(${t.x} ${t.y})" tabindex="0" role="button" aria-label="Table ${esc(t.id)}, ${esc(lab)}">
-    ${ring}${cs}${top}<text class="no" y="${amt&&h>=70?-2:7}">${esc(t.id)}</text>${amt&&h>=70?`<text class="amt" y="20">${rs(s.amt)}</text>`:''}
+    ${ring}${cs}${top}<text class="no" y="${amt&&h>=70?-2:7}">${esc(t.id)}</text>${amt&&h>=70?`<text class="amt" y="20">${rs(s.amt)}${s.pre?' ✓':''}</text>`:''}${s.pre&&!UI.edit&&h>=70?`<text class="pdt" y="${-h/2+14}">PAID</text>`:''}
     <text class="lb" y="${(t.shape==='round'?w/2:h/2)+(call?48:t.shape==='sofa'?40:32)}">${esc(lab)}</text>
     ${!UI.edit&&s.cart&&s.cart.length?`<text class="cart" y="${(t.shape==='round'?w/2:h/2)+(call?48:t.shape==='sofa'?40:32)+17}">${esc(cartTxt(s.cart))}</text>`:''}
   </g>`}
@@ -211,16 +211,17 @@ function xReg(id,n,p){id=String(id||'').slice(0,40);if(!id||byId[id]||typeof n!=
 function xRegAll(){try{Object.values(D.orders).forEach(o=>(o.L||[]).forEach(l=>{if(!byId[l.id])xReg(l.id,l.n||String(l.id),l.p)}))}catch(e){}}
 function ingest(g,src,peer){
   if(!g||typeof g!=='object'||!/^\d{1,3}$/.test(String(g.t)))return;
+  try{const pn=Math.max(0,Math.min(12,+g.n||0)),pt=String(g.t);D.ppl=D.ppl||{};if(pn&&src!=='demo'&&(!D.ppl[pt]||D.ppl[pt].n!==pn||Date.now()-D.ppl[pt].at>60e3)){D.ppl[pt]={n:pn,at:Date.now()};save()}}catch(e){}
   try{(Array.isArray(g.C)?g.C:[]).forEach(a=>{if(Array.isArray(a))xReg(a[0],a[3],a[4])});(Array.isArray(g.O)?g.O:[]).forEach(o=>(o&&Array.isArray(o.L)?o.L:[]).forEach(a=>{if(Array.isArray(a))xReg(a[0],a[4],a[5])}))}catch(e){}const t=String(g.t),me=String(g.me||peer).slice(0,24);
   const prev=G.get(src+':'+peer),sig=[t,g.n,g.tr,g.nm,JSON.stringify(g.C||[])].join('|');G.set(src+':'+peer,{g:{...g,t},at:Date.now(),src,sig});
   if(!prev&&src!=='demo'&&!BOOT){const fresh=![...G.entries()].some(([k,v])=>k!==src+':'+peer&&v.g&&v.g.t===t&&Date.now()-v.at<60e3);if(fresh){tone([[880,0,.25,.12]]);toast('done',t,`Table ${t} · someone opened the menu`,'Exploring the menu now')}}
   let changed=false;if(!prev||prev.sig!==sig)softPaint();
   if(prev&&src!=='demo'&&!BOOT&&Array.isArray(g.C)){const was={};(prev.g.C||[]).forEach(a=>{if(Array.isArray(a))was[a[0]]=(was[a[0]]||0)+(a[1]|0)});const now={};g.C.forEach(a=>{if(Array.isArray(a)&&byId[a[0]])now[a[0]]=(now[a[0]]||0)+(a[1]|0)});
     const added=Object.keys(now).filter(k=>now[k]>(was[k]||0));if(added.length){const who=(g.C.find(a=>a[0]===added[0])||[])[2];toast('done',t,`Table ${t} · added to cart`,`${added.map(k=>byId[k].n).join(', ')}${who?' · by '+String(who).slice(0,14):''} · not ordered yet`)}}
-  (Array.isArray(g.O)?g.O:[]).forEach(o=>{if(!o||typeof o.u!=='string'||o.u.length>16||D.orders[o.u]||D.closed[o.u])return;
+  (Array.isArray(g.O)?g.O:[]).forEach(o=>{if(o&&o.pd&&D.orders[o.u]&&!D.orders[o.u].pre){D.orders[o.u].pre=1;changed=true}if(!o||typeof o.u!=='string'||o.u.length>16||D.orders[o.u]||D.closed[o.u])return;
     const L=(Array.isArray(o.L)?o.L:[]).map(a=>Array.isArray(a)&&byId[a[0]]?{id:a[0],q:Math.max(1,Math.min(20,a[1]|0)),op:(a[2]&&typeof a[2]==='object')?a[2]:{},who:String(a[3]||'').slice(0,14),n:byId[a[0]].n,p:byId[a[0]].p}:null).filter(Boolean);
     if(!L.length)return;
-    D.orders[o.u]={uid:o.u,t,no:String(o.no||'').slice(0,5),at:Math.min(Date.now(),+o.at||Date.now()),seen:Date.now(),a:o.a?1:0,by:String(o.by||'').slice(0,14),tt:+o.tt||0,L,dl:L.map(()=>0),step:0,sAt:[Date.now()],bill:null};
+    D.orders[o.u]={uid:o.u,t,no:String(o.no||'').slice(0,5),at:Math.min(Date.now(),+o.at||Date.now()),seen:Date.now(),a:o.a?1:0,by:String(o.by||'').slice(0,14),tt:+o.tt||0,L,dl:L.map(()=>0),step:0,sAt:[Date.now()],bill:null,pre:o.pd?1:0};
     fresh.add(o.u);setTimeout(()=>fresh.delete(o.u),9000);changed=true;
     const k=L.reduce((a,l)=>a+l.q,0);alertStaff('order',t,`New order · Table ${t}`,`${k} item${k>1?'s':''} · ${L.slice(0,3).map(l=>byId[l.id].n).join(', ')}${L.length>3?'…':''}`)});
   /* waiter calls */
@@ -338,7 +339,7 @@ function calc(t,draft){/* bill maths: items, combo savings the guest got, discou
   const base=sub-combo,disc=Math.min(base,Math.round(draft.dP?base*draft.dP/100:(+draft.dA||0)));
   const tx=base-disc,rate=+D.settings.gst||0,half=Math.round(tx*rate/2)/100,raw=tx+half*2,tot=Math.round(raw);
   return {L,sub,combo,disc,tx,cgst:half,sgst:half,rate,ro:Math.round((tot-raw)*100)/100,tot,nd:live.reduce((a,r)=>a+r.nd,0)}}
-function makeBill(t,draft,status){const c=calc(t,draft);D.seq+=1;const n=D.seq,no=billNo(n);
+function makeBill(t,draft,status){const c=calc(t,draft);if(draft.o.length&&draft.o.every(u=>D.orders[u]&&D.orders[u].pre)){status='paid';draft.mode=draft.mode||'upi'}D.seq+=1;const n=D.seq,no=billNo(n);
   const b={id:no.replace(/\//g,'-'),no,n,fy:fy(Date.now()),t,at:Date.now(),o:draft.o.slice(),L:c.L.map(({id,n,ot,q,a,v})=>({id,n,ot,q,a,v})),sub:c.sub,combo:c.combo,disc:c.disc,dP:draft.dP||0,
     cgst:c.cgst,sgst:c.sgst,rate:c.rate,ro:c.ro,tot:c.tot,mode:draft.mode,status,names:[...(liveTables().get(t)?.names||[])],paidAt:status==='paid'?Date.now():0,upd:Date.now()};
   D.bills.push(b);b.o.forEach(u=>{if(D.orders[u])D.orders[u].bill=b.id});delete D.breq[t];
@@ -368,7 +369,8 @@ function tstate(t){
   else if(paid){k='paid';lb='Paid ✓'}
   else if(lt&&tr){k='browsing';lb=`Choosing · ${tr} in cart`}
   else if(lt){k='browsing';lb='Browsing the menu'}
-  return {k,lb,oo,bill,rq,calls,lt,items,served,amt,tr,cart,since:oo[0]?.at,cl:cleanOf(t),pd:!!paid}
+  const pre=oo.length>0&&oo.every(o=>o.pre);if(pre&&!bill&&k!=='asked')lb+=' · Paid ✓';
+  return {k,lb,oo,bill,rq,calls,lt,items,served,amt,tr,cart,since:oo[0]?.at,cl:cleanOf(t),pd:!!paid,pre}
 }
 
 /* ---------- render ---------- */
@@ -485,7 +487,7 @@ function liveView(){const N=needs(),S=tables().map(t=>[t,tstate(t)]),busy=S.filt
     <span class="ord" title="${esc(ord)}">${esc(ord)}</span>
     <span class="wt ${n0?waitCls(n0.at):''}">${n0?waitTxt(n0.at):s.since?mins(s.since)+' min':'—'}</span>
     <span>${s.items?`${s.served}/${s.items}`:'—'}</span>
-    <span class="r"><b>${s.amt?rs(s.amt):'—'}</b></span>
+    <span class="r"><b>${s.amt?rs(s.amt):'—'}</b>${s.pre?'<small class="pdok">Paid ✓</small>':''}${s.bill&&s.bill.claim?'<small class="pdok cl">Says paid</small>':''}</span>
     <span class="ac">${s.oo.some(o=>o.step===2)?`<button class="act tk-collect sm" data-collect="${esc(t)}">📣 Collect</button>`:''}${n0?n0.btn+(nd.length>1?`<small class="more">+${nd.length-1} more</small>`:''):`<button class="act ghost" data-table="${esc(t)}">${s.k==='free'?'View':'Open'}</button>`}</span></div>`}).join('')}
   </div></section>`}
 
