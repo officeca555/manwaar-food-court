@@ -4384,7 +4384,7 @@ const ITEMS=[
  {id:'h17',o:'h',n:'Tres Leches',d:'Sponge cake soaked in three kinds of milk',p:260,v:1,im:'tres-leches'},
  {id:'h18',o:'h',n:'Blueberry Cheesecake',d:'Creamy baked cheesecake, blueberry topping',p:290,v:1,im:'cheesecake'},
  {id:'h19',o:'h',n:'Choco Chip Cookies',d:'Eggless, chewy, baked fresh · 2 pcs',p:150,v:1,im:'cookies'}];
-const OBY=Object.fromEntries(OUT.map(o=>[o.k,o])),IBY=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
+const OBY=Object.fromEntries(OUT.map(o=>[o.k,o])),IBY=Object.fromEntries(ITEMS.map(i=>[i.id,i]));window.__FCD={ITEMS,OBY,IBY,ppl:()=>{try{return +ss.get('ppl',0)||0}catch(e){return 0}}};
 const BASE=Object.fromEntries(ITEMS.map(i=>[i.id,i.p]));
 const STEPS=['New','Preparing','Ready','Collected'];
 const THEMES=[['','Classic'],['diwali','Diwali'],['holi','Holi'],['christmas','Christmas'],['newyear','New Year']];
@@ -4988,22 +4988,35 @@ route();
 <script>
 /* Vercel build: Bake Affair opens the real Manwaar Table menu, so orders land on Manwaar Counter */
 document.addEventListener('click',function(e){if(!e.target.closest||!/vercel\.app$/.test(location.hostname))return;var b=e.target.closest('[data-f="h"]');
-  if(!b){var x=e.target.closest('[data-inc],[data-add]');if(x){var id=x.dataset.inc||x.dataset.add,it=null;try{it=(typeof ITEMS!=='undefined'?ITEMS:[]).find(function(i){return i.id===id})}catch(_){}if(it&&it.o==='h')b=x}}
+  if(!b){var x=e.target.closest('[data-inc],[data-add]');if(x){var id=x.dataset.inc||x.dataset.add,it=null;try{it=((window.__FCD&&window.__FCD.ITEMS)||[]).find(function(i){return i.id===id})}catch(_){}if(it&&it.o==='h')b=x}}
   if(!b)return;
   var m=(location.hash||'').match(/t-(\d{1,3})/);e.preventDefault();e.stopPropagation();try{window.__mwFcBye&&window.__mwFcBye()}catch(_){}location.href='https://manwaar-table.vercel.app/'+(m?m[1]:'1')},true);
 </script>
 <script>
-/* Vercel build: a guest on a food court table shows on Manwaar Counter ("looking at the menu"), and "closed the menu" when they leave */
+/* Vercel build: every food court table shows on Manwaar Counter: "looking at the menu", its orders from every brand
+   (with status sent back to the guest), and "closed the menu" when they leave */
 (function(){var pid;try{pid=sessionStorage.getItem('mw_fcpid')}catch(e){}if(!pid){pid='fc'+Math.random().toString(36).slice(2,9);try{sessionStorage.setItem('mw_fcpid',pid)}catch(e){}}
-  var path='ba.live/g-'+pid,on=false;
+  var path='ba.live/g-'+pid,on=false,busy=false,lastSig='',lastAt=0;
   function tbl(){var m=(location.hash||'').match(/^#t-(\d{1,3})/);return m?m[1]:null}
-  function beat(){var sb=window.__mwSB,t=tbl();if(!sb||document.visibilityState!=='visible')return;if(!t){bye();return}
-    var now=Date.now(),g={v:1,t:t,me:pid,nm:'Food court guest',n:2,tr:0,C:[],O:[],call:null,bill:null,pc:null,ts:now};on=true;
-    sb.from('docs').upsert({path:path,col:'ba.live',id:'g-'+pid,data:{g:g,ts:now},updated_at:new Date(now).toISOString()}).then(function(){},function(){})}
-  function bye(){var C=window.MW_SUPABASE;if(!on||!C)return;on=false;try{fetch(C.url+'/rest/v1/docs?path=eq.'+encodeURIComponent(path),{method:'DELETE',keepalive:true,headers:{apikey:C.key,Authorization:'Bearer '+C.key}}).catch(function(){})}catch(e){}}
+  function ppl(){try{var v=window.__FCD&&window.__FCD.ppl();if(v>0)return Math.min(12,v)}catch(e){}return 2}
+  async function beat(force){var sb=window.__mwSB,t=tbl();if(!sb||document.visibilityState!=='visible'||busy)return;if(!t){bye();return}busy=true;
+    try{var now=Date.now(),O=[];
+      var r=await sb.from('docs').select('id,data').eq('col','tickets').limit(500);
+      var T=(r.data||[]).filter(function(x){var d=x.data;return d&&String(d.t)===t&&d.o!=='h'&&(+d.st||0)<3&&now-(+d.at||0)<12*3600e3});
+      /* status from Manwaar Counter goes back to the guest's ticket */
+      var c=await sb.from('docs').select('data').eq('path','ba.live/ctr').maybeSingle();var S=(c.data&&c.data.data&&c.data.data.ctr&&c.data.data.ctr.s)||{};
+      for(var k=0;k<T.length;k++){var x=T[k],d=x.data,u=(function(id){var p=String(id).split('-'),o=p.pop();return ('f'+p.join('').slice(-10)+o).slice(0,16)})(x.id),step=+S[u];
+        if(step>0&&step>(+d.st||0)){var nd=Object.assign({},d,{st:Math.min(3,step)});await sb.from('docs').upsert({path:'tickets/'+x.id,col:'tickets',id:x.id,data:nd,updated_at:new Date().toISOString()});d=nd}
+        if((+d.st||0)<3)O.push({u:u,no:String(d.no||'').slice(0,5),at:+d.at||now,a:0,tt:+d.tot||+d.total||(d.L||[]).reduce(function(a,l){return a+(+l.p||0)*(+l.q||1)},0),by:'',
+          L:(d.L||[]).slice(0,24).map(function(l){return [l.id,+l.q||1,{},'']})})}
+      var g={v:1,t:t,me:pid,nm:'Food court guest',n:ppl(),tr:0,C:[],O:O.slice(-6),call:null,bill:null,pc:null,ts:now};
+      var sig=JSON.stringify([t,g.n,O]);if(!force&&sig===lastSig&&now-lastAt<18000){busy=false;return}lastSig=sig;lastAt=now;on=true;
+      await sb.from('docs').upsert({path:path,col:'ba.live',id:'g-'+pid,data:{g:g,ts:now},updated_at:new Date(now).toISOString()})
+    }catch(e){}busy=false}
+  function bye(){var C=window.MW_SUPABASE;if(!on||!C)return;on=false;lastSig='';try{fetch(C.url+'/rest/v1/docs?path=eq.'+encodeURIComponent(path),{method:'DELETE',keepalive:true,headers:{apikey:C.key,Authorization:'Bearer '+C.key}}).catch(function(){})}catch(e){}}
   window.__mwFcBye=bye;
-  setTimeout(beat,1500);setInterval(beat,20000);addEventListener('hashchange',beat);addEventListener('pagehide',bye);
-  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')bye();else beat()});
+  setTimeout(function(){beat(true)},1500);setInterval(function(){beat(false)},5000);addEventListener('hashchange',function(){beat(true)});addEventListener('pagehide',bye);
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')bye();else beat(true)});
 })();
 </script>
 </body>

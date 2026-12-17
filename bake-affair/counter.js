@@ -30,7 +30,7 @@ function optText(d,op){return optsFor(d).map(g=>{const c=g.c.find(x=>x[0]===op[g
    the record. Talks to the guest menus through the claude.ai room lobby and,
    on one device, a BroadcastChannel. Bills also sync to the artifact's db when
    the owner is signed in. */
-const byId=Object.fromEntries(DD.map(d=>[d.id,d]));
+const byId=Object.fromEntries(DD.map(d=>[d.id,d]));(window.FC_ITEMS||[]).forEach(d=>{if(!byId[d.id]){byId[d.id]=d;if(d.img&&typeof IMG==='object'&&!IMG[d.id])IMG[d.id]=d.img}});
 const BASEP=Object.fromEntries(DD.map(d=>[d.id,d.p]));
 const MTH=[['','Classic','#3A2418','#F3E3CC'],['diwali','Diwali','#5A1414','#F2C94C'],['christmas','Christmas','#13402B','#B3261E'],['newyear','New Year','#111111','#E8CB74'],['holi','Holi','#4A1D6E','#E0457B']];
 function applyPrices(){const pr=D.prices||{};DD.forEach(d=>{const v=+pr[d.id];d.p=v>0&&v<100000?Math.round(v):BASEP[d.id]})}
