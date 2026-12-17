@@ -4312,7 +4312,7 @@ function loadQr(){if(window.qrcode)return Promise.resolve();if(qrLib)return qrLi
   sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';sc.crossOrigin='anonymous';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});return qrLib}
 function drawQr(){const el=$('#upiQr');if(!el)return;loadQr().then(()=>{const q=qrcode(0,'M');q.addData(el.dataset.u);q.make();el.innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true})}).catch(()=>{el.textContent='QR unavailable here'})}
 
-window.__BAX={CTR,S,rev:Object.fromEntries(Object.entries(__BM.map||{}).map(([a,b])=>[b,a]))};
+window.__BAX={CTR,S,rev:Object.fromEntries(Object.entries(__BM.map||{}).map(([a,b])=>[b,a])),seats:()=>S.seats,lines:()=>(S.lines||[]).map(l=>{const d=byId[l.id];if(!d)return null;const ot=optText(d,l.op||{});return [(__BM.map||{})[l.id]||l.id,l.qty,'',d.n+(ot?' ('+ot+')':''),unit(d,l.op||{})]}).filter(Boolean)};
 }
 </script>
 <script>
@@ -4384,7 +4384,7 @@ const ITEMS=[
  {id:'h17',o:'h',n:'Tres Leches',d:'Sponge cake soaked in three kinds of milk',p:260,v:1,im:'tres-leches'},
  {id:'h18',o:'h',n:'Blueberry Cheesecake',d:'Creamy baked cheesecake, blueberry topping',p:290,v:1,im:'cheesecake'},
  {id:'h19',o:'h',n:'Choco Chip Cookies',d:'Eggless, chewy, baked fresh · 2 pcs',p:150,v:1,im:'cookies'}];
-const OBY=Object.fromEntries(OUT.map(o=>[o.k,o])),IBY=Object.fromEntries(ITEMS.map(i=>[i.id,i]));window.__FCD={ITEMS,OBY,IBY,get ss(){return ss},ppl:()=>{try{return +ss.get('ppl',0)||0}catch(e){return 0}}};
+const OBY=Object.fromEntries(OUT.map(o=>[o.k,o])),IBY=Object.fromEntries(ITEMS.map(i=>[i.id,i]));window.__FCD={ITEMS,OBY,IBY,get ss(){return ss},get T(){return S.T},cart:()=>cartSum().L.map(([id,q])=>[id,q,'',IBY[id].n,priceOf(id)]),ppl:()=>{try{return +ss.get('ppl',0)||0}catch(e){return 0}}};
 const BASE=Object.fromEntries(ITEMS.map(i=>[i.id,i.p]));
 const STEPS=['New','Preparing','Ready','Collected'];
 const THEMES=[['','Classic'],['diwali','Diwali'],['holi','Holi'],['christmas','Christmas'],['newyear','New Year']];
@@ -4424,7 +4424,7 @@ function localLoad(){S.T=new Map(Object.entries(ls.get('tickets',{})));S.cfg=ls.
 function localSave(){ls.set('tickets',Object.fromEntries(S.T));ls.set('cfg',S.cfg);try{bc&&bc.postMessage(1)}catch(e){}}
 if(bc)bc.onmessage=()=>{if(S.mode==='local'){localLoad();onData()}};
 addEventListener('storage',e=>{if(S.mode==='local'&&e.key&&e.key.startsWith('fc_')){localLoad();onData()}});
-async function putT(id,t){if(S.db){try{await S.db.doc('tickets/'+id).set(t);return}catch(e){toast('!','Could not save','Check your connection and try again');return}}S.T.set(id,t);localSave();onData()}
+async function putT(id,t){if(window.__mwHook){try{t=window.__mwHook(id,t)||t}catch(e){}}if(S.db){try{await S.db.doc('tickets/'+id).set(t);return}catch(e){toast('!','Could not save','Check your connection and try again');return}}S.T.set(id,t);localSave();onData()}
 async function delT(id){if(S.db){try{await S.db.doc('tickets/'+id).delete()}catch(e){}return}S.T.delete(id);localSave();onData()}
 async function putCfg(key,v){if(S.db){try{await S.db.doc('settings/'+key).set(v)}catch(e){toast('!','Could not save','Try again')}return}S.cfg[key]=v;localSave();onData()}
 function okTicket(t){return t&&typeof t==='object'&&OBY[t.o]&&Array.isArray(t.L)&&/^\d{1,3}$/.test(String(t.t))}
@@ -4986,37 +4986,201 @@ route();
  requestAnimationFrame(step)})();
 </script>
 <script>
-/* Vercel build: Bake Affair opens the real Manwaar Table menu, so orders land on Manwaar Counter */
-document.addEventListener('click',function(e){if(!e.target.closest||!/vercel\.app$/.test(location.hostname))return;var b=e.target.closest('[data-f="h"]');
-  if(!b){var x=e.target.closest('[data-inc],[data-add]');if(x){var id=x.dataset.inc||x.dataset.add,it=null;try{it=((window.__FCD&&window.__FCD.ITEMS)||[]).find(function(i){return i.id===id})}catch(_){}if(it&&it.o==='h')b=x}}
-  if(!b)return;
-  var m=(location.hash||'').match(/t-(\d{1,3})/);e.preventDefault();e.stopPropagation();try{window.__mwFcBye&&window.__mwFcBye()}catch(_){}location.href='https://manwaar-table.vercel.app/'+(m?m[1]:'1')},true);
-</script>
-<script>
-/* Vercel build: every food court table shows on Manwaar Counter: "looking at the menu", its orders from every brand
-   (with status sent back to the guest), and "closed the menu" when they leave */
-(function(){var pid;try{pid=sessionStorage.getItem('mw_fcpid')}catch(e){}if(!pid){pid='fc'+Math.random().toString(36).slice(2,9);try{sessionStorage.setItem('mw_fcpid',pid)}catch(e){}}
-  var path='ba.live/g-'+pid,on=false,busy=false,lastSig='',lastAt=0;
-  function tbl(){var m=(location.hash||'').match(/^#t-(\d{1,3})/);return m?m[1]:null}
-  function ppl(){try{var v=window.__FCD&&window.__FCD.ppl();if(v>0)return Math.min(12,v)}catch(e){}return 2}
-  async function beat(force){var sb=window.__mwSB,t=tbl();if(!sb||document.visibilityState!=='visible'||busy)return;if(!t){bye();return}busy=true;
-    try{var now=Date.now(),O=[];
-      var r=await sb.from('docs').select('id,data').eq('col','tickets').limit(500);
-      var T=(r.data||[]).filter(function(x){var d=x.data;return d&&String(d.t)===t&&d.o!=='h'&&(+d.st||0)<3&&now-(+d.at||0)<12*3600e3});
-      /* status from Manwaar Counter goes back to the guest's ticket */
-      var c=await sb.from('docs').select('data').eq('path','ba.live/ctr').maybeSingle();var S=(c.data&&c.data.data&&c.data.data.ctr&&c.data.data.ctr.s)||{};
-      for(var k=0;k<T.length;k++){var x=T[k],d=x.data,u=(function(id){var p=String(id).split('-'),o=p.pop();return ('f'+p.join('').slice(-10)+o).slice(0,16)})(x.id),step=+S[u];
-        if(step>0&&step>(+d.st||0)){var nd=Object.assign({},d,{st:Math.min(3,step)});await sb.from('docs').upsert({path:'tickets/'+x.id,col:'tickets',id:x.id,data:nd,updated_at:new Date().toISOString()});d=nd}
-        if((+d.st||0)<3)O.push({u:u,no:String(d.no||'').slice(0,5),at:+d.at||now,a:0,tt:+d.tot||+d.total||(d.L||[]).reduce(function(a,l){return a+(+l.p||0)*(+l.q||1)},0),by:'',
-          L:(d.L||[]).slice(0,24).map(function(l){return [l.id,+l.q||1,{},'']})})}
-      var g={v:1,t:t,me:pid,nm:'Food court guest',n:ppl(),tr:0,C:[],O:O.slice(-6),call:null,bill:null,pc:null,ts:now};
-      var sig=JSON.stringify([t,g.n,O]);if(!force&&sig===lastSig&&now-lastAt<18000){busy=false;return}lastSig=sig;lastAt=now;on=true;
-      await sb.from('docs').upsert({path:path,col:'ba.live',id:'g-'+pid,data:{g:g,ts:now},updated_at:new Date(now).toISOString()})
-    }catch(e){}busy=false}
-  function bye(){var C=window.MW_SUPABASE;if(!on||!C)return;on=false;lastSig='';try{fetch(C.url+'/rest/v1/docs?path=eq.'+encodeURIComponent(path),{method:'DELETE',keepalive:true,headers:{apikey:C.key,Authorization:'Bearer '+C.key}}).catch(function(){})}catch(e){}}
-  window.__mwFcBye=bye;
-  setTimeout(function(){beat(true)},1500);setInterval(function(){beat(false)},5000);addEventListener('hashchange',function(){beat(true)});addEventListener('pagehide',bye);
-  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')bye();else beat(true)});
+/* Vercel build only.
+   1. Tap a brand -> Take away or Dine in -> (Dine in) people -> tap the table's NFC chip or scan its QR -> that menu opens.
+   2. Every food court table shows live on Manwaar Counter: people, cart, orders from every brand, status back to the guest.
+   3. Messages from the counter ("Please collect your order") pop up on the guest's phone.
+   4. Bake Affair opens the real Manwaar Table menu. */
+(function(){
+if(!/vercel\.app$/.test(location.hostname))return;
+var TABLE_APP='https://manwaar-table.vercel.app/';
+function tbl(){var m=(location.hash||'').match(/^#t-(\d{1,3})/);return m?m[1]:null}
+function onHome(){return /^#t-\d{1,3}$/.test(location.hash||'')}
+function F(){return window.__FCD||{}}
+function brandName(k){try{return F().OBY[k].n}catch(e){return ''}}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function ssGet(k,f){try{var v=sessionStorage.getItem(k);return v==null?f:JSON.parse(v)}catch(e){return f}}
+function ssSet(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function lsGet(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
+function lsSet(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+var AC=null;function chime(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();var t0=AC.currentTime;[[659,0],[880,.14],[1319,.28]].forEach(function(n){var o=AC.createOscillator(),g=AC.createGain();o.frequency.value=n[0];o.connect(g);g.connect(AC.destination);g.gain.setValueAtTime(.0001,t0+n[1]);g.gain.exponentialRampToValueAtTime(.25,t0+n[1]+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+n[1]+.6);o.start(t0+n[1]);o.stop(t0+n[1]+.65)})}catch(e){}}
+function buzz(p){try{navigator.vibrate&&navigator.vibrate(p||[300,120,300])}catch(e){}}
+
+/* ---------- styles ---------- */
+var css=document.createElement('style');css.textContent=[
+'.mwc{position:fixed;inset:0;z-index:9000;background:rgba(30,12,16,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:flex;align-items:flex-end;justify-content:center;animation:mwcIn .2s ease}',
+'@keyframes mwcIn{from{opacity:0}to{opacity:1}}',
+'.mwc-card{position:relative;width:100%;max-width:440px;background:#FBF7EF;color:#2A1A14;border-radius:26px 26px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px rgba(0,0,0,.25);animation:mwcUp .28s cubic-bezier(.2,.9,.3,1);max-height:92vh;overflow:auto;font-family:inherit}',
+'@media(min-width:600px){.mwc{align-items:center}.mwc-card{border-radius:26px}}',
+'@keyframes mwcUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}',
+'.mwc-x{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;border:1px solid #E6D9BF;background:#fff;font-size:20px;line-height:1;color:#6E1324}',
+'.mwc-hd{display:flex;align-items:center;gap:12px;margin:0 40px 16px 0}',
+'.mwc-hd img{width:54px;height:54px;border-radius:14px;object-fit:cover;box-shadow:0 2px 8px rgba(0,0,0,.15)}',
+'.mwc-hd b{display:block;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#A8873C}',
+'.mwc-hd span{display:block;font-size:19px;font-weight:700;color:#6E1324}',
+'.mwc h3{margin:2px 0 6px;font-size:22px;color:#2A1A14;font-family:Georgia,"Times New Roman",serif;font-weight:700}',
+'.mwc p.mwc-s{margin:0 0 16px;color:#6B5A4E;font-size:14.5px;line-height:1.45}',
+'.mwc-opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}',
+'.mwc-opt{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:16px 14px;border-radius:18px;border:1.5px solid #E6D9BF;background:#fff;color:#2A1A14;min-height:132px}',
+'.mwc-opt:active{transform:scale(.98)}',
+'.mwc-opt i{font-style:normal;font-size:30px;line-height:1}',
+'.mwc-opt b{font-size:17px;color:#6E1324}',
+'.mwc-opt small{font-size:12.5px;color:#6B5A4E;line-height:1.35}',
+'.mwc-opt.din{background:#6E1324;border-color:#6E1324;color:#fff}.mwc-opt.din b{color:#F3D58C}.mwc-opt.din small{color:#F1E3D3}',
+'.mwc-ppl{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:6px 0 18px}',
+'.mwc-ppl button{height:56px;border-radius:16px;border:1.5px solid #E6D9BF;background:#fff;font-size:20px;font-weight:700;color:#2A1A14}',
+'.mwc-ppl button[aria-pressed="true"]{background:#6E1324;border-color:#6E1324;color:#fff;box-shadow:0 4px 12px rgba(110,19,36,.3)}',
+'.mwc-go{width:100%;height:54px;border-radius:16px;border:0;background:#6E1324;color:#fff;font-size:16.5px;font-weight:700;margin-top:4px}',
+'.mwc-sec{width:100%;height:50px;border-radius:16px;border:1.5px solid #C9A24A;background:#fff;color:#6E1324;font-size:15.5px;font-weight:700;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px}',
+'.mwc-lnk{display:block;margin:14px auto 0;background:none;border:0;color:#8A7563;font-size:13.5px;text-decoration:underline}',
+'.mwc-tap{position:relative;height:170px;margin:4px 0 10px;border-radius:20px;background:radial-gradient(circle at 50% 70%,#F6EBD3,#FBF7EF 70%);overflow:hidden}',
+'.mwc-tbl{position:absolute;left:50%;bottom:18px;width:150px;height:62px;margin-left:-75px;border-radius:12px;background:#6E1324;box-shadow:0 8px 18px rgba(110,19,36,.3);display:flex;align-items:center;justify-content:center;color:#F3D58C;font-size:11px;letter-spacing:.18em;font-weight:700}',
+'.mwc-chip{position:absolute;left:50%;bottom:44px;width:30px;height:30px;margin-left:-15px;border-radius:50%;border:2px solid #F3D58C}',
+'.mwc-wave{position:absolute;left:50%;bottom:39px;width:40px;height:40px;margin-left:-20px;border-radius:50%;border:2px solid #C9A24A;opacity:0;animation:mwcW 1.8s ease-out infinite}',
+'.mwc-wave.w2{animation-delay:.6s}',
+'@keyframes mwcW{0%{transform:scale(.6);opacity:.9}100%{transform:scale(3);opacity:0}}',
+'.mwc-ph{position:absolute;left:50%;top:6px;width:52px;height:92px;margin-left:-26px;border-radius:12px;background:#1E1A18;border:3px solid #3A322D;animation:mwcP 1.8s ease-in-out infinite;box-shadow:0 10px 20px rgba(0,0,0,.25)}',
+'.mwc-ph:after{content:"";position:absolute;inset:6px 4px 10px;border-radius:6px;background:linear-gradient(160deg,#F3D58C,#C9A24A)}',
+'@keyframes mwcP{0%,100%{transform:translateY(0)}50%{transform:translateY(22px)}}',
+'.mwc-wait{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13.5px;color:#6E1324;font-weight:600;margin:0 0 4px}',
+'.mwc-wait i{width:8px;height:8px;border-radius:50%;background:#2F8F5B;animation:mwcB 1s infinite}',
+'@keyframes mwcB{50%{opacity:.25}}',
+'.mwc-in{display:flex;gap:10px;margin-top:12px}.mwc-in input{flex:1;height:50px;border-radius:14px;border:1.5px solid #E6D9BF;padding:0 14px;font-size:18px;background:#fff;color:#2A1A14}.mwc-in button{width:110px;height:50px;border-radius:14px;border:0;background:#6E1324;color:#fff;font-weight:700;font-size:15px}',
+'.mwc-cam{position:relative;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:1/1;margin:4px 0 8px}.mwc-cam video{width:100%;height:100%;object-fit:cover}.mwc-cam:after{content:"";position:absolute;inset:18%;border:3px solid #F3D58C;border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}',
+'.mwmsg{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:9500;max-width:460px;margin:0 auto;display:flex;gap:12px;align-items:center;padding:16px;border-radius:20px;background:#6E1324;color:#fff;box-shadow:0 14px 40px rgba(0,0,0,.35);animation:mwmIn .35s cubic-bezier(.2,.9,.3,1)}',
+'@keyframes mwmIn{from{transform:translateY(-120%)}to{transform:none}}',
+'.mwmsg i{font-style:normal;font-size:30px;animation:mwmR .5s ease 3}',
+'@keyframes mwmR{25%{transform:rotate(-14deg)}75%{transform:rotate(14deg)}}',
+'.mwmsg b{display:block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#F3D58C}',
+'.mwmsg span{display:block;font-size:16.5px;font-weight:700;line-height:1.3}',
+'.mwmsg button{margin-left:auto;flex:none;height:38px;padding:0 14px;border-radius:12px;border:0;background:#F3D58C;color:#6E1324;font-weight:700}'
+].join('\n');document.head.appendChild(css);
+
+/* ---------- people + mode memory (per tab, survives the brand-menu reload) ---------- */
+function pplKey(t){return 'mw_ppl_'+(t||tbl()||'')}
+function setPpl(n){ssSet(pplKey(),n);try{F().ss.set('ppl',n)}catch(e){}}
+function ppl(){var v=+ssGet(pplKey(),0);if(v>0)return Math.min(12,v);
+  try{if(/^#t-\d+\/[a-z]$/.test(location.hash)&&window.__BAX&&window.__BAX.seats){var s=+window.__BAX.seats();if(s>0)return s}}catch(e){}
+  try{var f=+F().ppl();if(f>0)return Math.min(12,f)}catch(e){}return 2}
+function setMode(k,m){var o=ssGet('mw_mode',{});o[k]=m;ssSet('mw_mode',o)}
+function modeOf(k){return (ssGet('mw_mode',{})||{})[k]||''}
+/* takeaway orders are marked on the ticket, so the outlet sees "Takeaway" and the table counter skips them */
+window.__mwHook=function(id,t){if(!t||(t.st|0)!==0||t.ta)return t;try{if(F().T&&F().T.has(id))return t}catch(e){}
+  if(modeOf(t.o)==='ta')return Object.assign({},t,{ta:1,note:('🛍 Takeaway'+(t.note?' · '+t.note:'')).slice(0,120)});return t};
+
+/* ---------- open a brand the normal way ---------- */
+var pass=false;
+function goBA(n){try{bye()}catch(e){}location.href=TABLE_APP+(tbl()||'1')+(n?'?n='+n:'')}
+function openBrand(k){if(k==='h'){goBA(modeOf('h')==='ta'?0:ppl());return}
+  /* the full brand menus (Amritsari, Drunken Monkey) skip their own "how many?" question: we already asked */
+  try{var t=tbl();if(t&&modeOf(k)){if(modeOf(k)==='dine'){sessionStorage.setItem('ba_'+k+'t'+t+'_seats',JSON.stringify(ppl()));sessionStorage.setItem('ba_'+k+'t'+t+'_ts',JSON.stringify(Date.now()))}sessionStorage.setItem('ba_'+k+'_asked','1')}}catch(e){}
+  var app=document.getElementById('fcapp')||document.body,b=document.createElement('button');b.type='button';b.setAttribute('data-f',k);b.style.display='none';app.appendChild(b);
+  pass=true;try{b.click()}finally{pass=false;b.remove()}}
+
+/* ---------- the chooser ---------- */
+var ov=null,cur=null,nfcAbort=null,camStream=null,camT=0;
+function close(){stopScan();if(ov){ov.remove();ov=null}cur=null}
+function stopScan(){try{nfcAbort&&nfcAbort.abort()}catch(e){}nfcAbort=null;try{camStream&&camStream.getTracks().forEach(function(t){t.stop()})}catch(e){}camStream=null;clearInterval(camT)}
+function shell(k,body){return '<div class="mwc-card" role="dialog" aria-modal="true" aria-label="'+esc(brandName(k))+'"><button class="mwc-x" data-mwx aria-label="Close">×</button>'+
+  '<div class="mwc-hd"><img src="img/logo-'+k+'.webp" alt=""><div><b>Manwaar</b><span>'+esc(brandName(k))+'</span></div></div>'+body+'</div>'}
+function show(step){if(!cur)return;cur.step=step;var k=cur.k,h='';
+  if(step==='mode')h='<h3>How would you like it?</h3><p class="mwc-s">Pick one to open the '+esc(brandName(k))+' menu.</p>'+
+    '<div class="mwc-opts"><button class="mwc-opt" data-mwm="ta"><i>🛍</i><b>Take Away</b><small>Packed for you. Pick it up at the counter.</small></button>'+
+    '<button class="mwc-opt din" data-mwm="dine"><i>🍽</i><b>Dine In</b><small>Eat here. Food comes to your table.</small></button></div>';
+  else if(step==='ppl')h='<h3>How many people at your table?</h3><p class="mwc-s">So the counter knows how many to serve.</p><div class="mwc-ppl">'+
+    [1,2,3,4,5,6,7,8].map(function(n){return '<button data-mwp="'+n+'" aria-pressed="'+(n===cur.n)+'">'+n+'</button>'}).join('')+'</div><button class="mwc-go" data-mwgo>Continue</button>';
+  else if(step==='nfc')h='<h3>Tap your phone on the table</h3><p class="mwc-s">Hold the top of your phone on the <b>Manwaar chip</b> on your table, or scan the QR code there. The menu opens right after.</p>'+
+    '<div class="mwc-tap" aria-hidden="true"><div class="mwc-wave"></div><div class="mwc-wave w2"></div><div class="mwc-chip"></div><div class="mwc-tbl">MANWAAR</div><div class="mwc-ph"></div></div>'+
+    '<div class="mwc-wait"><i></i>'+(cur.nfc?'Ready · tap the chip now':'Waiting for your tap or scan')+'</div>'+
+    '<button class="mwc-sec" data-mwqr>▦ Scan the QR code</button><button class="mwc-lnk" data-mwman>No chip or QR? Type your table number</button>';
+  else if(step==='qr')h='<h3>Scan the table QR</h3><p class="mwc-s">Point your camera at the QR code on your table.</p>'+
+    (('BarcodeDetector' in window)?'<div class="mwc-cam"><video playsinline muted></video></div>':'<p class="mwc-s"><b>Open your phone camera</b> and point it at the QR code on the table. It opens this menu for your table.</p>')+
+    '<button class="mwc-lnk" data-mwback>Back</button>';
+  else if(step==='man')h='<h3>Your table number</h3><p class="mwc-s">It is printed on the table card.</p><div class="mwc-in"><input id="mwcT" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="e.g. 6" value=""><button data-mwtn>Open menu</button></div><button class="mwc-lnk" data-mwback>Back</button>';
+  ov.innerHTML=shell(k,h);
+  if(step==='qr')startCam();
+  if(step==='man'){var i=document.getElementById('mwcT');i&&i.focus()}}
+function openChooser(k){close();cur={k:k,n:+ssGet(pplKey(),0)||2,step:'mode'};ov=document.createElement('div');ov.className='mwc';document.body.appendChild(ov);show('mode')}
+function startNfc(){if(!('NDEFReader' in window))return;try{var r=new NDEFReader();nfcAbort=new AbortController();
+  r.scan({signal:nfcAbort.signal}).then(function(){if(cur){cur.nfc=1;var w=ov&&ov.querySelector('.mwc-wait');if(w)w.innerHTML='<i></i>Ready · tap the chip now'}}).catch(function(){});
+  r.onreading=function(ev){try{var recs=ev.message.records||[];for(var i=0;i<recs.length;i++){var x=recs[i];if(x.recordType==='url'||x.recordType==='absolute-url'||x.recordType==='text'){var u=new TextDecoder(x.encoding||'utf-8').decode(x.data);var m=u.match(/t-(\d{1,3})|\/(\d{1,3})(?:[?#]|$)/);if(m){proceed(m[1]||m[2]);return}}}}catch(e){}}}catch(e){}}
+function startCam(){if(!('BarcodeDetector' in window)||!navigator.mediaDevices)return;var v=ov&&ov.querySelector('video');if(!v)return;var det;try{det=new BarcodeDetector({formats:['qr_code']})}catch(e){return}
+  navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(function(st){camStream=st;v.srcObject=st;v.play().catch(function(){});
+    camT=setInterval(function(){det.detect(v).then(function(c){for(var i=0;i<c.length;i++){var m=String(c[i].rawValue||'').match(/t-(\d{1,3})|\/(\d{1,3})(?:[?#]|$)/);if(m){proceed(m[1]||m[2]);return}}}).catch(function(){})},350)}).catch(function(){})}
+/* the chip / QR / typed number all land here */
+function proceed(n){n=String(+n||'');if(!n||!cur)return;var k=cur.k,p={f:k,n:cur.n,at:Date.now(),t:n};stopScan();
+  if(n===tbl()){lsSet('mw_pend',null);close();consume(p);return}
+  lsSet('mw_pend',p);location.href='/t-'+n}
+function consume(p){var t=tbl();if(!t)return;ssSet('mw_ok_'+t,1);ssSet(pplKey(t),p.n);setPpl(p.n);setMode(p.f,'dine');
+  banner('🍽','Table '+t+' · Dine in','Welcome! Set for '+p.n+(p.n>1?' people':' person')+'. Opening '+brandName(p.f)+'…',3500);
+  setTimeout(function(){openBrand(p.f)},p.f==='h'?900:250)}
+
+document.addEventListener('click',function(e){if(pass||!e.target.closest)return;
+  /* inside the chooser */
+  if(ov&&ov.contains(e.target)){var d=e.target.closest('[data-mwx],[data-mwm],[data-mwp],[data-mwgo],[data-mwqr],[data-mwman],[data-mwback],[data-mwtn]');
+    if(e.target===ov){close();return}if(!d)return;var s=d.dataset;
+    if('mwx' in s){close();return}
+    if(s.mwm==='ta'){var k=cur.k;setMode(k,'ta');close();banner('🛍','Take Away',brandName(k)+' · pick it up at Counter when it\'s ready',2600);openBrand(k);return}
+    if(s.mwm==='dine'){show('ppl');return}
+    if(s.mwp){cur.n=+s.mwp;ov.querySelectorAll('[data-mwp]').forEach(function(b){b.setAttribute('aria-pressed',b===d)});return}
+    if('mwgo' in s){if(ssGet('mw_ok_'+tbl(),0)){var p0={f:cur.k,n:cur.n,at:Date.now()};close();consume(p0);return}lsSet('mw_pend',{f:cur.k,n:cur.n,at:Date.now()});startNfc();show('nfc');return}
+    if('mwqr' in s){stopScan();show('qr');return}
+    if('mwman' in s){show('man');return}
+    if('mwback' in s){stopScan();startNfc();show('nfc');return}
+    if('mwtn' in s){var v=(document.getElementById('mwcT')||{}).value;if(/^\d{1,3}$/.test(v||''))proceed(v);return}
+    return}
+  /* a brand card / banner on the food court home */
+  var b=e.target.closest('[data-f]');
+  if(b&&onHome()&&/^[a-h]$/.test(b.dataset.f||'')&&!b.closest('.chips,.chip')&&!b.classList.contains('chip')){e.preventDefault();e.stopImmediatePropagation();openChooser(b.dataset.f);return}
+  /* a Bake Affair dish added from the mixed menu goes to the real Manwaar Table menu */
+  var x=e.target.closest('[data-inc],[data-add]');if(x){var id=x.dataset.inc||x.dataset.add,it=null;try{it=(F().ITEMS||[]).find(function(i){return i.id===id})}catch(_){}
+    if(it&&it.o==='h'){e.preventDefault();e.stopImmediatePropagation();goBA(ppl())}}
+  /* the Bake Affair filter chip */
+  var c=e.target.closest('.chip[data-f="h"]');if(c){e.preventDefault();e.stopImmediatePropagation();goBA(ppl())}
+},true);
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&ov)close();if(e.key==='Enter'&&ov&&e.target&&e.target.id==='mwcT'){var v=e.target.value;if(/^\d{1,3}$/.test(v))proceed(v)}});
+/* the chip opened the menu in a new tab: tidy this one */
+addEventListener('storage',function(e){if(e.key==='mw_pend'&&!e.newValue&&ov&&cur&&cur.step!=='mode'){close();banner('✅','Menu opened','We opened it in the new tab.',3000)}});
+/* arriving from the chip / QR: open the brand the guest picked */
+function checkPending(){var p=lsGet('mw_pend');if(!p||!onHome())return;if(Date.now()-(+p.at||0)>10*60e3){lsSet('mw_pend',null);return}
+  if(p.t&&String(p.t)!==tbl())return;lsSet('mw_pend',null);var tries=0;(function go(){if(document.querySelector('#fcapp .kc')||tries++>20)consume(p);else setTimeout(go,150)})()}
+setTimeout(checkPending,600);addEventListener('hashchange',function(){setTimeout(checkPending,300)});
+
+/* ---------- banner (also used for counter messages) ---------- */
+var bnT=0;function banner(ic,title,text,ms,btn){var old=document.querySelector('.mwmsg');if(old)old.remove();clearTimeout(bnT);
+  var d=document.createElement('div');d.className='mwmsg';d.setAttribute('role','alert');d.innerHTML='<i>'+ic+'</i><div><b>'+esc(title)+'</b><span>'+esc(text)+'</span></div>'+(btn?'<button>'+esc(btn)+'</button>':'');
+  d.addEventListener('click',function(){d.remove()});document.body.appendChild(d);if(ms)bnT=setTimeout(function(){d.remove()},ms)}
+
+/* ---------- live link to Manwaar Counter ---------- */
+var pid;try{pid=sessionStorage.getItem('mw_fcpid')}catch(e){}if(!pid){pid='fc'+Math.random().toString(36).slice(2,9);try{sessionStorage.setItem('mw_fcpid',pid)}catch(e){}}
+var path='ba.live/g-'+pid,on=false,busy=false,lastSig='',lastAt=0,ctrAt=0,CTR={},loadAt=Date.now(),seenMsg={};
+function uidOf(id){var p=String(id).split('-'),o=p.pop();return ('f'+p.join('').slice(-10)+o).slice(0,16)}
+function cartLines(){try{if(/^#t-\d+\/[a-z]$/.test(location.hash)&&window.__BAX&&window.__BAX.lines)return window.__BAX.lines().slice(0,20)}catch(e){}
+  try{return (F().cart?F().cart():[]).slice(0,20)}catch(e){return []}}
+function handleMsgs(t){var L=(CTR.msg&&CTR.msg[t])||[];L.forEach(function(m){if(!Array.isArray(m))return;var id=m[0],x=String(m[1]||''),at=+m[2]||0;if(seenMsg[id])return;seenMsg[id]=1;if(at<loadAt-8000)return;
+  var col=/collect/i.test(x);chime();buzz(col?[400,150,400,150,400]:[250,100,250]);banner(col?'📣':'💬','Manwaar Counter · Table '+t,x,col?20000:9000,'OK')})}
+async function beat(force){var sb=window.__mwSB,t=tbl();if(!sb||document.visibilityState!=='visible'||busy)return;if(!t){bye();return}busy=true;
+  try{var now=Date.now(),O=[];
+    var r=await sb.from('docs').select('id,data').eq('col','tickets').eq('data->>t',t).limit(200);
+    var T=(r.data||[]).filter(function(x){var d=x.data;return d&&String(d.t)===t&&d.o!=='h'&&!d.ta&&(+d.st||0)<3&&now-(+d.at||0)<12*3600e3});
+    if(force||now-ctrAt>5500){ctrAt=now;var c=await sb.from('docs').select('data').eq('path','ba.live/ctr').maybeSingle();CTR=(c.data&&c.data.data&&c.data.data.ctr)||{};handleMsgs(t)}
+    var S=CTR.s||{};
+    for(var k=0;k<T.length;k++){var x=T[k],d=x.data,u=uidOf(x.id),step=+S[u];
+      /* the counter moved it on: the guest's food court order follows */
+      if(step>0&&step>(+d.st||0)){var sAt=(d.sAt||[d.at]).slice();sAt[Math.min(3,step)]=now;var nd=Object.assign({},d,{st:Math.min(3,step),sAt:sAt});await sb.from('docs').upsert({path:'tickets/'+x.id,col:'tickets',id:x.id,data:nd,updated_at:new Date().toISOString()});d=nd}
+      if((+d.st||0)<3)O.push({u:u,no:String(d.no||'').slice(0,5),at:+d.at||now,a:0,tt:(d.L||[]).reduce(function(a,l){return a+(+l.p||0)*(+l.q||1)},0),by:String(d.who||'').slice(0,14),
+        L:(d.L||[]).slice(0,24).map(function(l){return [l.id,+l.q||1,{},'',String(l.n||'').slice(0,80),+l.p||0]})})}
+    var C=cartLines();
+    var g={v:1,t:t,me:pid,nm:'Food court guest',n:ppl(),tr:C.reduce(function(a,l){return a+(+l[1]||0)},0),C:C,O:O.slice(-6),call:null,bill:null,pc:null,ts:now};
+    var sig=JSON.stringify([t,g.n,C,O]);if(!force&&sig===lastSig&&now-lastAt<18000){busy=false;return}lastSig=sig;lastAt=now;on=true;
+    await sb.from('docs').upsert({path:path,col:'ba.live',id:'g-'+pid,data:{g:g,ts:now},updated_at:new Date(now).toISOString()})
+  }catch(e){}busy=false}
+function bye(){var C=window.MW_SUPABASE;if(!on||!C)return;on=false;lastSig='';try{fetch(C.url+'/rest/v1/docs?path=eq.'+encodeURIComponent(path),{method:'DELETE',keepalive:true,headers:{apikey:C.key,Authorization:'Bearer '+C.key}}).catch(function(){})}catch(e){}}
+window.__mwFcBye=bye;
+setTimeout(function(){beat(true)},1500);setInterval(function(){beat(false)},3000);addEventListener('hashchange',function(){beat(true)});addEventListener('pagehide',bye);
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')bye();else beat(true)});
+/* a cart tap reports within a second */
+document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('[data-inc],[data-dec],[data-add],button'))setTimeout(function(){beat(false)},700)});
 })();
 </script>
 </body>

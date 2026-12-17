@@ -793,3 +793,6 @@ html.ctr[data-cth=slate]{--bg:#F1F2F4;--card:#FFFFFF;--card2:#F8F9FA;--ink:#0F17
 .lv-top .fp-live{overflow:auto}
 .lv-top .fp-live .fp{width:calc(var(--fpzs,1) * 100%)!important;max-height:none!important;margin:0 auto}
 @media(max-width:760px){.fpzc{display:none!important}}
+
+.dr-collect{width:100%!important;margin:0 0 12px!important;min-height:48px;font-size:15px}
+.g-main .ac .tk-collect.sm{width:auto;height:34px;min-height:34px;padding:0 10px;margin:0 6px 0 0;font-size:13px;display:inline-flex}

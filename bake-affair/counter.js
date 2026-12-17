@@ -207,15 +207,18 @@ let roomOn=false,room=null;
 let BOOT=true;setTimeout(()=>{BOOT=false},4000);
 function liveTables(){const s=new Map();G.forEach(v=>{if(v.src==='bc'&&Date.now()-v.at>10000)return;if(v.src==='db'&&Date.now()-v.at>60000)return;if(v.src==='relay'&&Date.now()-v.at>15*60e3)return;const g=v.g;const e=s.get(g.t)||{n:0,names:new Set(),tr:0,ph:new Set(),cart:[],cAt:0};if(Array.isArray(g.C)&&v.at>=e.cAt){e.cart=g.C.filter(a=>Array.isArray(a)&&byId[a[0]]).slice(0,20).map(a=>({id:a[0],q:Math.max(1,Math.min(20,a[1]|0)),who:String(a[2]||'').slice(0,14)}));e.cAt=v.at}e.ph.add(String(g.me||v.src+v.at));e.n=Math.max(e.n,+g.n||0);e.tr=Math.max(e.tr,Math.min(99,+g.tr||0));if(g.nm)e.names.add(String(g.nm).slice(0,14));s.set(g.t,e)});return s}
 const fresh=new Set();let spT=null;function softPaint(){clearTimeout(spT);spT=setTimeout(()=>{if(typeof UI!=='undefined'&&!UI.edit&&!drag){paintTabs();if(UI.view!=='bills')paintMain()}},250)}
+function xReg(id,n,p){id=String(id||'').slice(0,40);if(!id||byId[id]||typeof n!=='string'||!n)return;byId[id]={id,n:n.slice(0,80),p:Math.max(0,Math.round(+p||0)),cat:'Food court',fc:1,tags:[],por:''}}
+function xRegAll(){try{Object.values(D.orders).forEach(o=>(o.L||[]).forEach(l=>{if(!byId[l.id])xReg(l.id,l.n||String(l.id),l.p)}))}catch(e){}}
 function ingest(g,src,peer){
-  if(!g||typeof g!=='object'||!/^\d{1,3}$/.test(String(g.t)))return;const t=String(g.t),me=String(g.me||peer).slice(0,24);
+  if(!g||typeof g!=='object'||!/^\d{1,3}$/.test(String(g.t)))return;
+  try{(Array.isArray(g.C)?g.C:[]).forEach(a=>{if(Array.isArray(a))xReg(a[0],a[3],a[4])});(Array.isArray(g.O)?g.O:[]).forEach(o=>(o&&Array.isArray(o.L)?o.L:[]).forEach(a=>{if(Array.isArray(a))xReg(a[0],a[4],a[5])}))}catch(e){}const t=String(g.t),me=String(g.me||peer).slice(0,24);
   const prev=G.get(src+':'+peer),sig=[t,g.n,g.tr,g.nm,JSON.stringify(g.C||[])].join('|');G.set(src+':'+peer,{g:{...g,t},at:Date.now(),src,sig});
   if(!prev&&src!=='demo'&&!BOOT){const fresh=![...G.entries()].some(([k,v])=>k!==src+':'+peer&&v.g&&v.g.t===t&&Date.now()-v.at<60e3);if(fresh){tone([[880,0,.25,.12]]);toast('done',t,`Table ${t} · someone opened the menu`,'Exploring the menu now')}}
   let changed=false;if(!prev||prev.sig!==sig)softPaint();
   if(prev&&src!=='demo'&&!BOOT&&Array.isArray(g.C)){const was={};(prev.g.C||[]).forEach(a=>{if(Array.isArray(a))was[a[0]]=(was[a[0]]||0)+(a[1]|0)});const now={};g.C.forEach(a=>{if(Array.isArray(a)&&byId[a[0]])now[a[0]]=(now[a[0]]||0)+(a[1]|0)});
     const added=Object.keys(now).filter(k=>now[k]>(was[k]||0));if(added.length){const who=(g.C.find(a=>a[0]===added[0])||[])[2];toast('done',t,`Table ${t} · added to cart`,`${added.map(k=>byId[k].n).join(', ')}${who?' · by '+String(who).slice(0,14):''} · not ordered yet`)}}
   (Array.isArray(g.O)?g.O:[]).forEach(o=>{if(!o||typeof o.u!=='string'||o.u.length>16||D.orders[o.u]||D.closed[o.u])return;
-    const L=(Array.isArray(o.L)?o.L:[]).map(a=>Array.isArray(a)&&byId[a[0]]?{id:a[0],q:Math.max(1,Math.min(20,a[1]|0)),op:(a[2]&&typeof a[2]==='object')?a[2]:{},who:String(a[3]||'').slice(0,14)}:null).filter(Boolean);
+    const L=(Array.isArray(o.L)?o.L:[]).map(a=>Array.isArray(a)&&byId[a[0]]?{id:a[0],q:Math.max(1,Math.min(20,a[1]|0)),op:(a[2]&&typeof a[2]==='object')?a[2]:{},who:String(a[3]||'').slice(0,14),n:byId[a[0]].n,p:byId[a[0]].p}:null).filter(Boolean);
     if(!L.length)return;
     D.orders[o.u]={uid:o.u,t,no:String(o.no||'').slice(0,5),at:Math.min(Date.now(),+o.at||Date.now()),seen:Date.now(),a:o.a?1:0,by:String(o.by||'').slice(0,14),tt:+o.tt||0,L,dl:L.map(()=>0),step:0,sAt:[Date.now()],bill:null};
     fresh.add(o.u);setTimeout(()=>fresh.delete(o.u),9000);changed=true;
@@ -436,7 +439,7 @@ document.addEventListener('keydown',e=>{const t=e.target;if(t&&t.matches&&t.matc
   if(e.key==='Escape'&&UI.dr){closeDr();return}
   if(e.key==='?'){UI.dr={k:'help'};paintDrawer(true);return}
   const i=+e.key;if(i>=1&&i<=VIEWS.length&&!UI.dr){UI.view=VIEWS[i-1][0];UI.edit=false;try{localStorage.setItem('ba_ctr_view',UI.view)}catch(_){}paintMain();paintTabs();scrollTo({top:0})}});
-function paint(){paintRem();paintSide();paintTabs();paintMain();paintLive();if(UI.dr&&!(document.activeElement&&$('#cDrawer').contains(document.activeElement)&&document.activeElement.matches('input,select,textarea'))&&UI.dr.k!=='bill')paintDrawer()}
+function paint(){xRegAll();paintRem();paintSide();paintTabs();paintMain();paintLive();if(UI.dr&&!(document.activeElement&&$('#cDrawer').contains(document.activeElement)&&document.activeElement.matches('input,select,textarea'))&&UI.dr.k!=='bill')paintDrawer()}
 function needs(){const N=[];const now=Date.now();
   Object.values(D.orders).forEach(o=>{if(o.bill)return;
     if(o.step===0)N.push({t:o.t,at:o.at,k:'new',what:`New order · ${o.L.reduce((a,l)=>a+l.q,0)} item${o.L.reduce((a,l)=>a+l.q,0)>1?'s':''}`,sub:o.L.map(l=>l.q+'× '+byId[l.id].n).join(', '),who:o.by,btn:`<button class="act car" data-step="${esc(o.uid)}" data-v="1">Accept</button>`});
@@ -483,7 +486,7 @@ function liveView(){const N=needs(),S=tables().map(t=>[t,tstate(t)]),busy=S.filt
     <span class="wt ${n0?waitCls(n0.at):''}">${n0?waitTxt(n0.at):s.since?mins(s.since)+' min':'—'}</span>
     <span>${s.items?`${s.served}/${s.items}`:'—'}</span>
     <span class="r"><b>${s.amt?rs(s.amt):'—'}</b></span>
-    <span class="ac">${n0?n0.btn+(nd.length>1?`<small class="more">+${nd.length-1} more</small>`:''):`<button class="act ghost" data-table="${esc(t)}">${s.k==='free'?'View':'Open'}</button>`}</span></div>`}).join('')}
+    <span class="ac">${s.oo.some(o=>o.step===2)?`<button class="act tk-collect sm" data-collect="${esc(t)}">📣 Collect</button>`:''}${n0?n0.btn+(nd.length>1?`<small class="more">+${nd.length-1} more</small>`:''):`<button class="act ghost" data-table="${esc(t)}">${s.k==='free'?'View':'Open'}</button>`}</span></div>`}).join('')}
   </div></section>`}
 
 const GRP=[['empty','Empty','Free to seat guests'],['seated','At the table','Looking at the menu, nothing sent yet'],['ordered','Ordered','Food on the way or being eaten'],['bill','Ready to bill','Asked for the bill or bill sent']];
@@ -661,7 +664,7 @@ function tableDr(t){const s=tstate(t);const names=s.lt?[...s.lt.names]:[];
     `<button class="c-btn" data-close>Close</button><button class="c-btn pri" data-mkbill="${esc(t)}" ${s.oo.length?'':'disabled'}>${sv('bill')}Make bill</button>`}</footer>`}
 const QUICK=['Your order is ready. Please collect it from the counter','Your food is on its way','5 more minutes, sorry for the wait','Sorry, one item is finished. Please pick another','Please pay at the counter','Thank you for coming!'];
 function msgSec(t){const L=(D.msgs&&D.msgs[t]||[]).filter(m=>Date.now()-m.at<3*3600e3);
-  return `<div class="dr-sec"><h3><span>Message the table</span><span>shows on their phone</span></h3>
+  return `<div class="dr-sec"><button class="tk-collect dr-collect" data-collect="${esc(t)}">📣 Please collect your order</button><h3><span>Message the table</span><span>shows on their phone</span></h3>
   ${L.length?`<ul class="msgs">${L.slice(-4).map(m=>`<li><span>${esc(m.x)}</span><small>${tm(m.at)}</small></li>`).join('')}</ul>`:''}
   <div class="qr">${QUICK.map(q=>`<button data-msg="${esc(q)}">${esc(q)}</button>`).join('')}</div>
   <div class="mrow"><input id="mTxt" maxlength="140" placeholder="Type a message" aria-label="Message to Table ${esc(t)}" autocomplete="off"><button class="c-btn pri" data-msgsend>${sv('send')}Send</button></div></div>`}
@@ -823,7 +826,7 @@ function bind(){const root=$('#ctrRoot');
     if(ds.copybill){const bl=D.bills.find(x=>x.id===ds.copybill);if(bl)copy(billText(bl),b);return}
     if(ds.demo){demo(ds.demo);closeDr();UI.view=ds.demo==='order'?'orders':'tables';paintMain();paintTabs();return}
     if(ds.gdemo){D.guestDemo=ds.gdemo==='1';cfgSaved();paintDrawer();toast('done','',D.guestDemo?'Pitch demo is on':'Live café mode is on','Guest phones update in a few seconds');return}
-    if(ds.collect){sendMsg(ds.collect,'Your order is ready. Please collect it from the counter');return}
+    if(ds.collect){sendMsg(ds.collect,'Your order is ready. Please collect it from the counter');toast('done',ds.collect,`Table ${ds.collect} · "Please collect" sent`,'Their phone is buzzing now');return}
     if('help' in ds){UI.dr={k:'help'};paintDrawer(true);return}
     if('hidehints' in ds){D.hideHints=1;save();document.querySelectorAll('.vhint').forEach(x=>x.remove());toast('done','','Tips hidden','Turn them back on from Settings or the ? guide');return}
     if('showhints' in ds){D.hideHints=0;save();paintMain();paintDrawer();return}

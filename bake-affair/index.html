@@ -71,7 +71,9 @@
 var to='';if(/^(counter|table-\d+)$/.test(p))to=p;
 else if(h.indexOf('manwaar-counter')===0)to='counter';
 else if(h.indexOf('manwaar-table')===0){m=p.match(/^(?:table-)?(\d+)$/);to='table-'+(m?m[1]:'1')}
-if(to)history.replaceState(null,'','/'+location.search+'#'+to)})();</script>
+if(to)history.replaceState(null,'','/'+location.search+'#'+to);
+/* people picked on the food court (Dine in → 3 people) arrive as ?n=3 */
+try{var q=location.search.match(/[?&]n=(\d{1,2})/),tm=(location.hash||'').match(/table-(\d+)/);if(q&&tm){var nn=Math.max(1,Math.min(8,+q[1]));sessionStorage.setItem('ba_t'+tm[1]+'_seats',String(nn));sessionStorage.setItem('ba_t'+tm[1]+'_ts',String(Date.now()))}}catch(e){}})();</script>
 <script src="/config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="/supa-shim.js"></script>
