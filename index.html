@@ -4987,7 +4987,9 @@ route();
 </script>
 <script>
 /* Vercel build: Bake Affair opens the real Manwaar Table menu, so orders land on Manwaar Counter */
-document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-f="h"]');if(!b||!/vercel\.app$/.test(location.hostname))return;
+document.addEventListener('click',function(e){if(!e.target.closest||!/vercel\.app$/.test(location.hostname))return;var b=e.target.closest('[data-f="h"]');
+  if(!b){var x=e.target.closest('[data-inc],[data-add]');if(x){var id=x.dataset.inc||x.dataset.add,it=null;try{it=(typeof ITEMS!=='undefined'?ITEMS:[]).find(function(i){return i.id===id})}catch(_){}if(it&&it.o==='h')b=x}}
+  if(!b)return;
   var m=(location.hash||'').match(/t-(\d{1,3})/);e.preventDefault();e.stopPropagation();location.href='https://manwaar-table.vercel.app/'+(m?m[1]:'1')},true);
 </script>
 </body>
