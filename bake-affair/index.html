@@ -67,14 +67,18 @@
 <html lang="en" data-theme="dark">
 <head>
 <base href="/">
-<script>(function(){var p=location.pathname.replace(/^\/+|\/+$/g,'');if(p&&!location.hash&&/^(counter|table-\d+)$/.test(p))history.replaceState(null,'','/'+location.search+'#'+p)})();</script>
+<script>(function(){var h=location.hostname,p=location.pathname.replace(/^\/+|\/+$/g,''),m;if(location.hash)return;
+var to='';if(/^(counter|table-\d+)$/.test(p))to=p;
+else if(h.indexOf('manwaar-counter')===0)to='counter';
+else if(h.indexOf('manwaar-table')===0){m=p.match(/^(?:table-)?(\d+)$/);to='table-'+(m?m[1]:'1')}
+if(to)history.replaceState(null,'','/'+location.search+'#'+to)})();</script>
 <script src="/config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="/supa-shim.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Bake Affair Manwaar</title>
-<script>window.__CTR=location.hash==='#counter';if(__CTR){document.documentElement.classList.add('ctr');document.title='Bake Affair · Counter';const h=document.createElement('style');h.id='ctrHide';h.textContent='.app,body>dialog{display:none!important}';document.head.appendChild(h)}addEventListener('hashchange',()=>{if((location.hash==='#counter')!==window.__CTR)location.reload()})</script>
+<title>Manwaar Table</title>
+<script>window.__CTR=location.hash==='#counter';if(__CTR){document.documentElement.classList.add('ctr');document.title='Manwaar Counter';const h=document.createElement('style');h.id='ctrHide';h.textContent='.app,body>dialog{display:none!important}';document.head.appendChild(h)}addEventListener('hashchange',()=>{if((location.hash==='#counter')!==window.__CTR)location.reload()})</script>
 <meta name="theme-color" content="#F7F6F3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

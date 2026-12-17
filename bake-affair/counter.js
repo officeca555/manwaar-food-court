@@ -310,8 +310,8 @@ async function askNotif(btn){if(!window.MW_RELAY&&notifState()!=='granted'){toas
 function notifBar(){let st=notifState();if(!window.MW_RELAY&&st!=='granted')st='unsupported';if(D.notif&&st==='granted')return '';if(D.notifHide||st==='unsupported')return '';
   return `<div class="nfbar"><span>${sv('bell')}<b>Get alerts for every order and bill request</b>${st==='denied'?"<small>Notifications are blocked. Allow them in the browser's site settings.</small>":st==='unsupported'?'<small>This view can\'t show phone notifications. Sound and on-screen alerts still work. Open the Netlify link in Chrome for phone alerts.</small>':'<small>Sound, vibration and a pop-up, even when this tab is in the background.</small>'}</span>
   ${st==='default'||st==='granted'?`<button class="act car" data-notif>Turn on</button>`:''}<button class="nfx" data-notifhide aria-label="Hide">${sv('x')}</button></div>`}
-let unseen=0;function flashTitle(){if(document.hasFocus())return;unseen++;document.title=`(${unseen}) Manwaar · Counter`}
-addEventListener('focus',()=>{unseen=0;document.title='Manwaar · Counter'});
+let unseen=0;function flashTitle(){if(document.hasFocus())return;unseen++;document.title=`(${unseen}) Manwaar Counter`}
+addEventListener('focus',()=>{unseen=0;document.title='Manwaar Counter'});
 function toast(kind,t,title,sub){const w=$('#cToasts');if(!w)return;const el=document.createElement('button');el.type='button';el.className='c-toast '+kind;swipeAway(el,()=>el.remove());
   el.innerHTML=`<span class="t">${t?esc(t):sv(kind==='call'?'x':'check')}</span><span><b>${esc(title)}</b><small>${esc(sub)}</small></span>`;
   el.addEventListener('click',()=>{el.remove();if(t)openTable(t)});w.prepend(el);const mx=innerWidth<760?1:3;while(w.children.length>mx)w.lastChild.remove();
