@@ -3237,7 +3237,7 @@ tdlg.addEventListener('click',e=>{
   const fd=e.target.closest('[data-food]');if(fd){tdlg.close();pendingSeat=+fd.dataset.food;go(4);return}
   if(e.target.closest('[data-orders]')){tdlg.close();openOrders();return}
   const ed=e.target.closest('[data-edit]');if(ed){const l=S.lines[+ed.dataset.edit];tdlg.close();openDish(l.id,l.seat);return}
-  if(e.target.closest('[data-send]')&&S.lines.length){const amt=total();tdlg.close();(window.mwPay?window.mwPay(amt,(window.__BM&&__BM.name)||'Manwaar'):Promise.resolve()).then(r=>{window.__mwPaid=1;window.__mwNote=(r&&r.note)||'';sendOrder();window.__mwPaid=0;window.__mwNote=''},()=>{try{openTable()}catch(_){}})}
+  if(e.target.closest('[data-send]')&&S.lines.length){const amt=total();tdlg.close();(window.mwPay?window.mwPay(amt,(window.__BM&&__BM.name)||'Manwaar'):Promise.resolve()).then(async r=>{window.__mwPaid=1;window.__mwNote=(r&&r.note)||'';try{await sendOrder()}finally{window.__mwPaid=0;window.__mwNote=''}},()=>{try{openTable()}catch(_){}})}
 });
 let pendingSeat=null;
 const _openDish=openDish;openDish=(id,seat)=>{const k=pendingSeat;pendingSeat=null;_openDish(id,seat??(k&&k<=S.seats?k:undefined))};
@@ -3249,9 +3249,13 @@ const stepOf=o=>{const C=window.__CTRLINK,v=C&&C.st[o.uid];if(typeof v==='number
 const orderedTotal=()=>S.orders.reduce((a,o)=>a+o.total,0);
 const orderedCount=()=>S.orders.reduce((a,o)=>a+o.lines.reduce((b,l)=>b+l.qty,0),0);
 const tm=t=>new Date(t).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});
-function sendOrder(){
+let sendBusy=false;
+async function sendOrder(){if(sendBusy)return;
   S.lines=tstore.get('lines',S.lines);S.orders=tstore.get('orders',S.orders);if(!S.lines.length){tdlg.close();return}
-  const no=String(Math.max(tstore.get('ono',16),...S.orders.map(o=>+o.no||0))+1).padStart(3,'0');tstore.set('ono',+no);
+  /* token from the food court's shared daily counter; if the internet is down, fall back to this phone's own count */
+  sendBusy=true;let tk=0;try{tk=window.mwToken?await window.mwToken():0}catch(e){}sendBusy=false;
+  S.lines=tstore.get('lines',S.lines);S.orders=tstore.get('orders',S.orders);if(!S.lines.length){tdlg.close();return}
+  const no=tk?String(tk):String(Math.max(tstore.get('ono',16),...S.orders.map(o=>+o.no||0))+1).padStart(3,'0');if(!tk)tstore.set('ono',+no);
   S.orders.push({no,uid:Math.random().toString(36).slice(2,10),src:ME.id,at:Date.now(),addon:S.orders.length>0,by:ME.id,lines:S.lines.map(l=>({...l})),total:total(),paid:window.__mwPaid?1:0});
   tstore.set('orders',S.orders);S.lines=[];save();shownTotal=0;renderTray();tdlg.close();showTicket(true);
 }
@@ -4022,7 +4026,7 @@ addLine=function(id,op,seat,qty=1,by=ME.id){_addLine(id,op,seat,qty,by);if(by!==
   const c=count();notify({merge:'add',img:id,t:`${d.n} added`,s:`${c} item${c>1?'s':''} on your table · ${rs(total())} · Tap to review`,act:()=>openTable(),ms:2200})};
 /* sent to the kitchen */
 const _sendOrder=sendOrder;
-sendOrder=function(){const n=S.orders.length;_sendOrder();if(S.orders.length>n){const o=S.orders.at(-1),k=o.lines.reduce((a,l)=>a+l.qty,0);
+sendOrder=async function(){const n=S.orders.length;await _sendOrder();if(S.orders.length>n){const o=S.orders.at(-1),k=o.lines.reduce((a,l)=>a+l.qty,0);
   lastStep[o.uid]=0;notify({ic:'send',t:`Order ${o.no} sent to the kitchen`,s:`${k} item${k>1?'s':''} · ${rs(o.total)} · updates will pop up here`,src:CTR.live()?'Counter has it':'',act:()=>openOrders(),ms:4200});try{__fcSend(o)}catch(e){}linkPush()}};
 function __fcSend(o){if(!window.__FC)return;const m=__BM.map||{};const me=(typeof meM==='function'&&meM())||{};window.__FC.brandOrder(__BM.k,o,o.lines.map(l=>{const d=byId[l.id];if(!d)return null;const ot=optText(d,l.op||{});return {id:m[l.id]||l.id,n:d.n+(ot?' ('+ot+')':''),q:l.qty,p:unit(d,l.op||{})}}).filter(Boolean),me.named?me.name:'')}
 
@@ -4741,7 +4745,8 @@ function paintSheet(){const sh=$('#gSheet'),bd=$('#gSheetBody');if(!sh)return;if
     <div class="trow"><button class="btn pri" style="flex:1" data-close>Order more</button></div>`}}
 async function sendOrder(){const s=cartSum();if(!s.n)return;const nm=($('#gName')&&$('#gName').value.trim().slice(0,20))||'';ss.set('name',nm);
   const oid=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  const no=String(101+new Set(todayT().map(t=>t.oid)).size+Math.floor(Math.random()*3));
+  let tk=0;try{tk=window.mwToken?await window.mwToken():0}catch(e){}
+  const no=tk?String(tk):String(101+new Set(todayT().map(t=>t.oid)).size+Math.floor(Math.random()*3));
   const mine=ss.get('mine_'+R.t,[]);mine.push(oid);ss.set('mine_'+R.t,mine.slice(-20));
   const at=Date.now();
   for(const [o,L] of Object.entries(s.by)){const t={oid,o,t:String(R.t),no,at,who:nm,L:L.map(l=>({id:l.id,n:IBY[l.id].n,q:l.q,p:l.p})),st:0,sAt:[at],paid:window.__mwPaid?1:0,note:String(window.__mwNote||'').slice(0,120)};await putT(oid+'-'+o,t)}
@@ -5104,6 +5109,9 @@ window.__mwHook=function(id,t){if(!t||(t.st|0)!==0||t.ta)return t;try{if(F().T&&
   if(modeOf(t.o)==='ta'){taMine(id);return Object.assign({},t,{ta:1,wr:WREF,note:('🛍 Takeaway'+(t.note?' · '+t.note:'')).slice(0,120)})}return t};
 /* ---------- takeaway: the counter sees it too; when it is ready this phone gets the full "Please collect" screen ----------
    wr is a random reference for this visit (never the phone number): the WhatsApp function matches it to the number saved at payment. */
+/* ---------- token numbers: one shared counter for the whole food court (101, 102, 103... each day), so two guests never hold the same number ---------- */
+window.mwToken=function(){var sb=window.__mwSB;if(!sb)return Promise.resolve(0);
+  return Promise.race([sb.rpc('next_token',{p_scope:'fc'}).then(function(r){var n=+(r&&r.data);return n>100&&n<100000?n:0}).catch(function(){return 0}),new Promise(function(res){setTimeout(function(){res(0)},2500)})])};
 var WREF=(function(){var r=ssGet('mw_wref','');if(!/^[a-z0-9]{10,20}$/.test(r)){r=(Math.random().toString(36).slice(2,8)+Date.now().toString(36)).slice(0,14);ssSet('mw_wref',r)}return r})();window.mwWref=WREF;
 function taMine(id){var L=ssGet('mw_myta',[]);if(L.indexOf(id)<0){L.push(id);ssSet('mw_myta',L.slice(-20))}setTimeout(taWatch,1500)}
 var taShown=ssGet('mw_tashown',{}),taBusy=false;
