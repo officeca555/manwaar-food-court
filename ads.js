@@ -191,8 +191,9 @@ addEventListener('hashchange',route);
 /* guest left a WhatsApp number at payment: save it privately (the website itself cannot read it back) */
 window.mwCust=function(c){try{var C=window.MW_SUPABASE;if(!C||!C.url||!c||!/^[6-9]\d{9}$/.test(c.phone))return;var tm=String(c.label||'').match(/Table\s*(\d+)/i)||String(location.hash).match(/t(?:able)?-(\d+)/);
   fetch(C.url+'/rest/v1/rpc/add_customer',{method:'POST',keepalive:true,headers:{apikey:C.key,Authorization:'Bearer '+C.key,'Content-Type':'application/json'},
-    body:JSON.stringify({p_phone:c.phone,p_name:c.name||'',p_ok:!!c.ok,p_src:String(c.label||'').replace(/\s*·\s*Table.*$/,'').slice(0,40),p_tbl:tm?tm[1]:'',p_amount:Math.round(+c.amount||0)})}).catch(function(){})}catch(e){}};
+    body:JSON.stringify({p_phone:c.phone,p_name:c.name||'',p_ok:!!c.ok,p_src:String(c.label||'').replace(/\s*·\s*Table.*$/,'').slice(0,40),p_tbl:tm?tm[1]:'',p_amount:Math.round(+c.amount||0)})}).then(function(){return fetch(C.url+'/functions/v1/wa-notify',{method:'POST',headers:{apikey:C.key,Authorization:'Bearer '+C.key,'Content-Type':'application/json'},body:JSON.stringify({kind:'bill',phone:c.phone})})}).catch(function(){})}catch(e){}};
 
+window.mwWA=function(body){var C=window.MW_SUPABASE;if(!C||!C.url)return Promise.resolve(null);return fetch(C.url+'/functions/v1/wa-notify',{method:'POST',headers:{'Content-Type':'application/json',apikey:C.key,Authorization:'Bearer '+C.key},body:JSON.stringify(body)}).then(function(r){return r.json()}).catch(function(){return null})};
 /* a shortcut on the mall dashboard */
 setInterval(function(){var m=document.querySelector('.mxact');if(m&&!m.querySelector('[data-adlink]')){var x=document.createElement('a');x.className='btn ghost';x.href='#ads';x.setAttribute('data-adlink','');x.textContent='📣 Ad space';m.insertBefore(x,m.firstChild);var y=document.createElement('a');y.className='btn ghost';y.href='/insights';y.setAttribute('data-adlink','');y.textContent='📊 Insights';m.insertBefore(y,m.firstChild)}},1000);
 load();setTimeout(route,50);

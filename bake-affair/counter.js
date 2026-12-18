@@ -241,6 +241,7 @@ function ingest(g,src,peer){
 }
 
 /* ---------- what the counter tells every table ---------- */
+function waNotify(body){const C=window.MW_SUPABASE;if(!C||!C.url)return Promise.resolve(null);return fetch(C.url+'/functions/v1/wa-notify',{method:'POST',headers:{'Content-Type':'application/json',apikey:C.key,Authorization:'Bearer '+C.key},body:JSON.stringify(body)}).then(r=>r.json()).catch(()=>null)}
 function cPresence(full=true){
   const s={};Object.values(D.orders).forEach(o=>{if(!o.bill||Date.now()-o.at<3*3600e3)s[o.uid]=o.step});
   const ack={};Object.values(D.calls).forEach(c=>{if(c.ack&&Date.now()-c.ack<20*60e3&&(!ack[c.t]||c.at>ack[c.t]))ack[c.t]=c.at});
@@ -853,7 +854,10 @@ function bind(){const root=$('#ctrRoot');
     if(ds.copybill){const bl=D.bills.find(x=>x.id===ds.copybill);if(bl)copy(billText(bl),b);return}
     if(ds.demo){demo(ds.demo);closeDr();UI.view=ds.demo==='order'?'orders':'tables';paintMain();paintTabs();return}
     if(ds.gdemo){D.guestDemo=ds.gdemo==='1';cfgSaved();paintDrawer();toast('done','',D.guestDemo?'Pitch demo is on':'Live café mode is on','Guest phones update in a few seconds');return}
-    if(ds.collect){sendMsg(ds.collect,'Your order is ready. Please collect it from the counter');toast('done',ds.collect,`Table ${ds.collect} · "Please collect" sent`,'Their phone is buzzing now');return}
+    if(ds.collect){const t=ds.collect;sendMsg(t,'Your order is ready. Please collect it from the counter');toast('done',t,`Table ${t} · "Please collect" sent`,'Their phone is buzzing now');
+      let tk='';try{const s0=tstate(t);const o=(s0.oo||[]).find(x=>x.step===2)||(s0.oo||[])[0];tk=o&&o.no?'#'+o.no:''}catch(e){}
+      waNotify({kind:'collect',table:t,token:tk}).then(r=>{if(!r)return;if(r.sent)toast('done',t,`Table ${t} · WhatsApp sent`,'To ••'+(r.to||[]).filter(x=>x.status==='sent').map(x=>x.last4).join(', ••'));
+        else if(r.reason==='no_number')actLog(t,'No WhatsApp number','Guest did not leave one at payment');else if(r.reason==='not_configured')actLog(t,'WhatsApp not set up yet','Shown on their phone only');else if(r.reason==='already_sent')actLog(t,'WhatsApp already sent','A moment ago');else actLog(t,'WhatsApp failed','Shown on their phone only')});return}
     if('help' in ds){UI.dr={k:'help'};paintDrawer(true);return}
     if('hidehints' in ds){D.hideHints=1;save();document.querySelectorAll('.vhint').forEach(x=>x.remove());toast('done','','Tips hidden','Turn them back on from Settings or the ? guide');return}
     if('showhints' in ds){D.hideHints=0;save();paintMain();paintDrawer();return}
