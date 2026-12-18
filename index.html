@@ -5101,7 +5101,24 @@ function modeOf(k){return (ssGet('mw_mode',{})||{})[k]||''}
 /* takeaway orders are marked on the ticket, so the outlet sees "Takeaway" and the table counter skips them */
 window.__mwHook=function(id,t){if(!t||(t.st|0)!==0||t.ta)return t;try{if(F().T&&F().T.has(id))return t}catch(e){}
   var pn=ppl();if(pn)t=Object.assign({},t,{pp:pn});
-  if(modeOf(t.o)==='ta')return Object.assign({},t,{ta:1,note:('🛍 Takeaway'+(t.note?' · '+t.note:'')).slice(0,120)});return t};
+  if(modeOf(t.o)==='ta'){taMine(id);return Object.assign({},t,{ta:1,wr:WREF,note:('🛍 Takeaway'+(t.note?' · '+t.note:'')).slice(0,120)})}return t};
+/* ---------- takeaway: the counter sees it too; when it is ready this phone gets the full "Please collect" screen ----------
+   wr is a random reference for this visit (never the phone number): the WhatsApp function matches it to the number saved at payment. */
+var WREF=(function(){var r=ssGet('mw_wref','');if(!/^[a-z0-9]{10,20}$/.test(r)){r=(Math.random().toString(36).slice(2,8)+Date.now().toString(36)).slice(0,14);ssSet('mw_wref',r)}return r})();window.mwWref=WREF;
+function taMine(id){var L=ssGet('mw_myta',[]);if(L.indexOf(id)<0){L.push(id);ssSet('mw_myta',L.slice(-20))}setTimeout(taWatch,1500)}
+var taShown=ssGet('mw_tashown',{}),taBusy=false;
+function taShow(rows){var now=Date.now(),hit=[];rows.forEach(function(x){var d=x.data||{},st=+d.st||0,cl=+d.cl||0,k=taShown[x.id]||0;
+    if(st===3||now-(+d.at||0)>6*3600e3)return;var want=Math.max(st===2?(+((d.sAt||[])[2])||1):0,cl);if(want&&want>k){taShown[x.id]=want;hit.push(d)}});
+  if(!hit.length)return;ssSet('mw_tashown',taShown);
+  if(window.mwCollectFS)window.mwCollectFS({table:'',text:'Your takeaway is ready. Please collect it from the counter',items:hit.slice(0,4).map(function(d){var o=null;try{o=F().OBY[d.o]}catch(e){}return [(o?o.n+(o.ctr?' · Counter '+o.ctr:''):'Your takeaway')+' · 🛍',d.no]})})}
+async function taWatch(){var sb=window.__mwSB,L=ssGet('mw_myta',[]);if(!sb||!L.length||taBusy)return;taBusy=true;
+  try{var r=await sb.from('docs').select('id,data').eq('col','tickets').in('id',L.slice(-12));var rows=r.data||[];
+    var live=rows.filter(function(x){var d=x.data||{};return (+d.st||0)<3&&Date.now()-(+d.at||0)<6*3600e3}).map(function(x){return x.id});
+    if(live.length!==L.length){var keep=L.filter(function(i){return live.indexOf(i)>=0||!rows.some(function(x){return x.id===i})});ssSet('mw_myta',keep)}
+    taShow(rows)}catch(e){}taBusy=false}
+setInterval(function(){if(document.visibilityState==='visible')taWatch()},4000);
+(function sub2(n){var sb=window.__mwSB;if(!sb){if(n<40)setTimeout(function(){sub2(n+1)},250);return}
+  try{sb.channel('mw-ta-ba',{config:{broadcast:{self:false}}}).on('broadcast',{event:'ta'},function(m){var id=m&&m.payload&&m.payload.id;if(id&&ssGet('mw_myta',[]).indexOf(id)>=0)taWatch()}).subscribe()}catch(e){}})(0);
 
 /* ---------- open a brand the normal way ---------- */
 var pass=false;

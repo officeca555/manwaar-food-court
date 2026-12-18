@@ -1,6 +1,7 @@
 // Manwaar · WhatsApp messages to guests (official WhatsApp Business API)
 //
-// kind "collect": staff tapped "Please collect your order" → message every guest who paid at that table in the last 3 hours.
+// kind "collect": staff tapped "Please collect your order" → message every guest who paid at that table in the last 3 hours,
+//                 or, for a takeaway (ref given), the guest whose payment carried that reference in the last 6 hours.
 // kind "bill":    a guest just paid and left their number → send the bill to that number only.
 //
 // Guest numbers never go to the website: this server function reads them from the private cust_visits table.
@@ -73,9 +74,13 @@ Deno.serve(async (req) => {
   // who gets it
   let list: { phone: string; name: string | null; amount: number | null; src: string | null; tbl: string | null }[] = [];
   if (kind === "collect") {
-    if (!tbl) return json({ ok: false, reason: "no_table" }, 400);
-    const since = new Date(Date.now() - 3 * 3600e3).toISOString();
-    const { data } = await sb.from("cust_visits").select("phone,name,amount,src,tbl").eq("tbl", tbl).gte("at", since).order("at", { ascending: false }).limit(20);
+    // takeaway: the ticket carries a random reference (never the number); the number is looked up here, privately
+    const ref = String(b.ref || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 20);
+    if (!tbl && ref.length < 8) return json({ ok: false, reason: "no_table" }, 400);
+    const since = new Date(Date.now() - (ref.length >= 8 ? 6 : 3) * 3600e3).toISOString();
+    let q = sb.from("cust_visits").select("phone,name,amount,src,tbl").gte("at", since);
+    q = ref.length >= 8 ? q.eq("ref", ref) : q.eq("tbl", tbl);
+    const { data } = await q.order("at", { ascending: false }).limit(20);
     const seen = new Set<string>();
     for (const r of data ?? []) { if (!seen.has(r.phone)) { seen.add(r.phone); list.push(r); } if (list.length >= 3) break; }
   } else if (kind === "bill") {

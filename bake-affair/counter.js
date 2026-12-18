@@ -306,7 +306,7 @@ let AC=null;
 function tone(seq){if(!D.sound)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const t0=AC.currentTime;
   seq.forEach(([f,at,len,v=.18])=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;o.connect(g);g.connect(AC.destination);
     g.gain.setValueAtTime(0,t0+at);g.gain.linearRampToValueAtTime(v,t0+at+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+at+len);o.start(t0+at);o.stop(t0+at+len+.05)})}catch(e){}}
-const SND={order:[[784,0,.5],[1175,.16,.7]],call:[[2093,0,1.2,.14],[2637,0,1.2,.06],[2093,.5,1.2,.12]],bill:[[659,0,.4],[880,.14,.4],[1319,.28,.8]],done:[[1047,0,.5,.12]]};
+const SND={order:[[784,0,.5],[1175,.16,.7]],call:[[2093,0,1.2,.14],[2637,0,1.2,.06],[2093,.5,1.2,.12]],bill:[[659,0,.4],[880,.14,.4],[1319,.28,.8]],done:[[1047,0,.5,.12]],ta:[[988,0,.22],[1319,.11,.22],[1760,.22,.5],[988,.62,.22],[1319,.73,.22],[1760,.84,.7]]};
 function alertStaff(kind,t,title,sub){tone(SND[kind]||SND.order);toast(kind,t,title,sub);flashTitle();
   try{navigator.vibrate&&navigator.vibrate(kind==='call'?[250,120,250,120,250]:[200,100,200])}catch(e){}sysNotify(kind,t,title,sub)}
 /* phone/desktop notifications while the counter is open (in the background too) */
@@ -325,9 +325,9 @@ let unseen=0;function flashTitle(){if(document.hasFocus())return;unseen++;docume
 addEventListener('focus',()=>{unseen=0;document.title='Manwaar Counter'});
 function toast(kind,t,title,sub){const w=$('#cToasts');if(!w)return;actLog(t,String(title).replace(/^Table \S+ · /,''),sub,1);
   title=String(title).replace(/^Table \S+ · /,'');const el=document.createElement('button');el.type='button';el.className='c-toast '+kind;swipeAway(el,()=>el.remove());
-  el.innerHTML=`<span class="t">${t?esc(t):sv(kind==='call'?'x':'check')}</span><span><b>${esc(title)}</b><small>${esc(sub)}</small></span>`;
-  el.addEventListener('click',()=>{el.remove();if(t)openTable(t)});w.prepend(el);while(w.children.length>1)w.lastChild.remove();
-  setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),320)},kind==='call'||kind==='order'||kind==='bill'?6000:3000)}
+  el.innerHTML=`<span class="t">${kind==='ta'?'🛍':t?esc(t):sv(kind==='call'?'x':'check')}</span><span><b>${esc(title)}</b><small>${esc(sub)}</small></span>`;
+  el.addEventListener('click',()=>{el.remove();if(kind==='ta'){taGo();return}if(t)openTable(t)});w.prepend(el);while(w.children.length>1)w.lastChild.remove();
+  setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),320)},kind==='ta'?9000:kind==='call'||kind==='order'||kind==='bill'?6000:3000)}
 /* activity: everything that happened, in one quiet list behind the bell */
 var ACTL=[],actUnread=0;
 function actLog(t,what,sub,seen){ACTL.unshift({t:t?String(t):'',what:String(what||''),sub:String(sub||''),at:Date.now()});if(ACTL.length>60)ACTL.length=60;if(!seen)actUnread++;actBadge();if(t)glowTable(t);if($('#cActP')&&!$('#cActP').hidden)actPaint()}
@@ -490,7 +490,7 @@ function liveView(){const N=needs(),S=tables().map(t=>[t,tstate(t)]),busy=S.filt
   const cook=Object.values(D.orders).filter(o=>!o.bill&&o.step===1).length,tb=todayBills().filter(b=>b.status==='paid');
   const byT=new Map();N.forEach(n=>{const L=byT.get(n.t)||[];L.push(n);byT.set(n.t,L)});
   return `<div class="c-h"><div><h1>Live floor</h1><p class="sumline"><span class="${N.length?'hot':''}"><b>${N.length}</b> need you</span><span><b>${cook}</b> cooking</span><span><b>${busy}/${S.length}</b> busy</span></p></div><p class="clock">${tm(Date.now())}</p></div>
-  ${notifBar()}<div class="lv-top"><div class="fp-box fp-live">${fpzHtml()}${legendHtml()}${floorSvg()}${mobileFloor()}</div>
+  ${notifBar()}${taHtml()}<div class="lv-top"><div class="fp-box fp-live">${fpzHtml()}${legendHtml()}${floorSvg()}${mobileFloor()}</div>
   ${groupsHtml(S)}</div>
   <section class="blk"><h2>${UI.flt?`${GRP.find(g=>g[0]===UI.flt)[1]} tables <button class="clr" data-flt="">Show all</button>`:'Every table'}</h2><div class="grid g-main" role="table" aria-label="All tables">
   <div class="gh" role="row"><span>Table</span><span>Status</span><span>Guests</span><span>Order</span><span>Time</span><span>Served</span><span class="r">Amount</span><span class="r">Action</span></div>
@@ -632,7 +632,7 @@ function kitchenView(){const all=Object.values(D.orders).filter(o=>!o.bill&&o.st
   const hint=['New orders from the tables land here','Accepted orders, soonest first','Cooked and waiting to be carried'];
   const T=['New','Cooking','Ready to serve'];
   return `<div class="c-h"><div><h1>Kitchen</h1><p>${all.length?`${all.length} order${all.length>1?'s':''} in progress. Tick each dish as it reaches the table.`:'Nothing to cook right now.'}</p></div></div>
-  <div class="c-board k3">${[0,1,2].map(s=>{const L=col(s);return `<section class="c-col" data-s="${s}"><header><i></i><b>${T[s]}</b><span class="n">${L.length}</span></header>
+  ${taHtml()}<div class="c-board k3">${[0,1,2].map(s=>{const L=col(s);return `<section class="c-col" data-s="${s}"><header><i></i><b>${T[s]}</b><span class="n">${L.length}</span></header>
     ${L.length?L.map(o=>tkHtml(o)).join(''):`<div class="empty">${sv('ticket')}${hint[s]}</div>`}</section>`}).join('')}</div>`}
 
 /* bills */
@@ -914,6 +914,59 @@ function noteGone(list){try{const ts=new Set(list.map(v=>v&&v.g&&String(v.g.t)).
     actLog(t,'Closed the menu',open?'Order still open':'Left without ordering')});
   softPaint()}catch(e){}}
 setInterval(()=>{const now=Date.now(),gone=[];G.forEach((v,k)=>{const lim=v.src==='bc'?10000:v.src==='db'?(String(v.g&&v.g.me||'').slice(0,2)==='fc'?15000:60000):v.src==='relay'?15*60e3:0;if(lim&&now-v.at>lim){gone.push(v);G.delete(k)}});if(gone.length){noteGone(gone);try{paintLive();paint()}catch(e){}}},10000);
+/* ===== Takeaway: food-court takeaway orders, read straight from the database (no table, no phone heartbeat needed).
+   Own colour, own sound, own pop-up. Staff move each brand's ticket New → Making → Ready → Collected;
+   "Ready" covers the guest's phone with "Please collect" and sends the WhatsApp (when set up). ===== */
+var TA=new Map(),taBoot=true,taPinged={};
+var TA_BR={a:'Stack House',b:'Forno Pizza Co.',c:'Dumpling Den',d:'Mewar Rasoi',e:'Brew Bar',f:'Amritsari Express',g:'Drunken Monkey',h:'Bake Affair'};
+var taSeen=(()=>{try{return new Set(JSON.parse(localStorage.getItem('mw_ta_seen')||'[]'))}catch(e){return new Set()}})();
+function taSeenSave(){try{localStorage.setItem('mw_ta_seen',JSON.stringify([...taSeen].slice(-200)))}catch(e){}}
+var taLive=d=>d&&+d.ta===1&&Date.now()-(+d.at||0)<8*3600e3;
+function taIngest(id,d){if(!id||!taLive(d)){if(id&&TA.has(id)&&!(d&&+d.ta===1)){TA.delete(id)}return false}
+  const old=TA.get(id);TA.set(id,Object.assign({},d,{id}));(d.L||[]).forEach(l=>xReg(l.id,l.n,l.p));
+  const st=+d.st||0;
+  if(!old&&!taSeen.has(id)){taSeen.add(id);taSeenSave();if(!taBoot&&st===0){const g=taGroup(d.oid||id);
+      if(!taPinged[d.oid||id]){taPinged[d.oid||id]=1;setTimeout(()=>{delete taPinged[d.oid||id]},4000);
+        alertStaff('ta','','New takeaway · '+(d.who?String(d.who).split(' ')[0]:'Guest'),g.map(x=>(TA_BR[x.o]||'Kitchen')+' #'+(x.no||'—')).join(' · ')+' · '+rs(g.reduce((a,x)=>a+taAmt(x),0))+(d.paid?' · Paid':''))}}}
+  return true}
+var taAmt=d=>(d.L||[]).reduce((a,l)=>a+(+l.p||0)*(+l.q||0),0);
+function taGroup(oid){return [...TA.values()].filter(x=>(x.oid||x.id)===oid).sort((a,b)=>String(a.o).localeCompare(String(b.o)))}
+function taGroups(){const m=new Map();[...TA.values()].forEach(x=>{if((+x.st||0)>=3&&Date.now()-(+((x.sAt||[])[3])||+x.at||0)>10*60e3)return;const k=x.oid||x.id;const L=m.get(k)||[];L.push(x);m.set(k,L)});
+  return [...m.values()].map(L=>L.sort((a,b)=>String(a.o).localeCompare(String(b.o)))).sort((a,b)=>{const da=a.every(x=>(+x.st||0)>=3),db=b.every(x=>(+x.st||0)>=3);return da-db||Math.min(...a.map(x=>+x.at))-Math.min(...b.map(x=>+x.at))})}
+async function taLoad(){const sb=window.__mwSB;if(!sb)return;try{const r=await sb.from('docs').select('id,data').eq('col','tickets').eq('data->>ta','1').gte('updated_at',new Date(Date.now()-8*3600e3).toISOString()).limit(300);
+  const ids=new Set();(r.data||[]).forEach(x=>{ids.add(x.id);taIngest(x.id,x.data)});[...TA.keys()].forEach(k=>{if(!ids.has(k))TA.delete(k)});softPaint()}catch(e){}}
+var TABUS=null;
+(function taSub(n){const sb=window.__mwSB;if(!sb){if(n<40)setTimeout(()=>taSub(n+1),250);return}
+  try{sb.channel('ctr-ta-docs').on('postgres_changes',{event:'*',schema:'public',table:'docs',filter:'col=eq.tickets'},p=>{const r=p&&(p.new||{});if(r&&r.id&&taIngest(r.id,r.data))softPaint()}).subscribe()}catch(e){}
+  try{TABUS=sb.channel('mw-ta-ba',{config:{broadcast:{self:false}}});TABUS.subscribe()}catch(e){}
+  taLoad().then(()=>{setTimeout(()=>{taBoot=false},1500)})})(0);
+setInterval(()=>{if(document.visibilityState==='visible')taLoad()},15000);
+async function taSet(id,step){const sb=window.__mwSB,d=TA.get(id);if(!sb||!d)return;step=Math.max(0,Math.min(3,step));const now=Date.now();
+  const sAt=(d.sAt||[d.at]).slice();sAt[step]=now;const nd=Object.assign({},d,{st:step,sAt});if(step===2)nd.cl=now;delete nd.id;
+  TA.set(id,Object.assign({},nd,{id}));paintMain();
+  try{await sb.from('docs').upsert({path:'tickets/'+id,col:'tickets',id,data:nd,updated_at:new Date().toISOString()})}catch(e){toast('call','','Could not update the takeaway','Check the internet and try again')}
+  if(step===2)taCall(id,true)}
+async function taCollect(oid){const L=taGroup(oid).filter(x=>(+x.st||0)<3);if(!L.length)return;const sb=window.__mwSB,now=Date.now();
+  for(const d of L){const nd=Object.assign({},d,{cl:now,st:Math.max(2,+d.st||0)});if((+d.st||0)<2){nd.sAt=(d.sAt||[d.at]).slice();nd.sAt[2]=now}delete nd.id;TA.set(d.id,Object.assign({},nd,{id:d.id}));
+    try{await sb.from('docs').upsert({path:'tickets/'+d.id,col:'tickets',id:d.id,data:nd,updated_at:new Date().toISOString()})}catch(e){}}
+  paintMain();taCall(L[0].id,false)}
+function taCall(id,auto){const d=TA.get(id);if(!d)return;try{TABUS&&TABUS.send({type:'broadcast',event:'ta',payload:{id,ts:Date.now()}})}catch(e){}
+  const who=d.who?String(d.who).split(' ')[0]:'Guest';toast('done','',`Takeaway #${d.no||''} · ${who}`,'"Please collect" is on their phone');
+  if(d.wr)waNotify({kind:'collect',ref:d.wr,token:'#'+(d.no||''),place:TA_BR[d.o]||'Manwaar food court'}).then(r=>{if(r&&r.sent)toast('done','','Takeaway · WhatsApp sent','To ••'+((r.to||[]).map(x=>x.last4).join(', ••')));else actLog('','Takeaway #'+(d.no||'')+(r&&r.reason==='no_number'?' · no WhatsApp number':r&&r.reason==='not_configured'?' · WhatsApp not set up yet':r&&r.reason==='already_sent'?' · WhatsApp already sent':' · WhatsApp failed'),'',1)})}
+function taGo(){if(UI.view!=='live'&&UI.view!=='kitchen'){UI.view='live';UI.edit=false;paintTabs();paintMain()}setTimeout(()=>{const e=document.getElementById('taSec');if(e){e.scrollIntoView({behavior:'smooth',block:'start'});e.classList.remove('flash');void e.offsetWidth;e.classList.add('flash')}},60)}
+var TA_ST=['New','Making','Ready','Collected'],TA_ACT=['Accept','Mark ready','Collected'];
+function taHtml(){if(!TA||!TA_ST)return '';const G=taGroups();const act=G.filter(L=>L.some(x=>(+x.st||0)<3));
+  if(!G.length)return `<section class="ta-sec empty" id="taSec"><span class="ta-ic">🛍</span><b>Takeaway</b><span class="ta-0">No takeaway orders right now. New ones pop up here in orange.</span></section>`;
+  const nNew=act.filter(L=>L.some(x=>(+x.st||0)===0)).length;
+  return `<section class="ta-sec" id="taSec"><header><span class="ta-ic">🛍</span><div><h2>Takeaway</h2><small>${act.length} open${nNew?` · <em>${nNew} new</em>`:''} · packed to go, no table</small></div></header><div class="ta-row">${G.map(L=>{
+    const d0=L[0],who=d0.who?esc(String(d0.who).split(' ')[0]):'Guest',amt=L.reduce((a,x)=>a+taAmt(x),0),paid=L.every(x=>x.paid),done=L.every(x=>(+x.st||0)>=3),isNew=L.some(x=>(+x.st||0)===0),rd=L.some(x=>(+x.st||0)===2);
+    return `<article class="ta-card ${done?'done':isNew?'new':rd?'rdy':''}"><div class="ta-hd"><b>${who}</b><span class="ta-age">${ageTxt(Math.min(...L.map(x=>+x.at)))}</span>${paid?'<span class="ta-pd">PAID</span>':''}<span class="ta-amt">${rs(amt)}</span></div>
+    ${L.map(x=>{const st=+x.st||0,items=(x.L||[]).map(l=>`${l.q}× ${esc(shortN(l.n||(byId[l.id]||{}).n||''))}`).join(', ');
+      return `<div class="ta-tk s${st}"><div class="ta-tl"><span class="ta-no">#${esc(x.no||'—')}</span><span class="ta-br">${esc(TA_BR[x.o]||'Kitchen')}</span><span class="ta-st">${TA_ST[st]}</span></div><p class="ta-it" title="${items}">${items||'—'}</p>
+      ${st<3?`<button class="ta-go s${st}" data-tast="${esc(x.id)}" data-to="${st+1}">${TA_ACT[st]}</button>`:''}</div>`}).join('')}
+    ${!done&&rd?`<button class="ta-col" data-tacol="${esc(d0.oid||d0.id)}">📣 Please collect again</button>`:''}</article>`}).join('')}</div></section>`}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-tast],[data-tacol]');if(!b)return;e.preventDefault();e.stopPropagation();
+  if(b.dataset.tacol){taCollect(b.dataset.tacol);return}taSet(b.dataset.tast,+b.dataset.to)},true);
 })();
 
 /* floor plan size control (− / +), remembered on this device */
