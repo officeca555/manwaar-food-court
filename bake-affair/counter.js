@@ -358,7 +358,7 @@ function calc(t,draft){/* bill maths: items, combo savings the guest got, discou
   return {L,sub,combo,disc,tx,cgst:half,sgst:half,rate,ro:Math.round((tot-raw)*100)/100,tot,nd:live.reduce((a,r)=>a+r.nd,0)}}
 function makeBill(t,draft,status){const c=calc(t,draft);D.seq+=1;const n=D.seq,no=billNo(n);
   const b={id:no.replace(/\//g,'-'),no,n,fy:fy(Date.now()),t,at:Date.now(),o:draft.o.slice(),L:c.L.map(({id,n,ot,q,a,v})=>({id,n,ot,q,a,v})),sub:c.sub,combo:c.combo,disc:c.disc,dP:draft.dP||0,
-    cgst:c.cgst,sgst:c.sgst,rate:c.rate,ro:c.ro,tot:c.tot,mode:draft.mode,status,names:[...(liveTables().get(t)?.names||[])],paidAt:status==='paid'?Date.now():0,upd:Date.now()};
+    cgst:c.cgst,sgst:c.sgst,rate:c.rate,ro:c.ro,tot:c.tot,mode:draft.mode,status,names:[...(liveTables().get(t)?.names||[])],pp:(D.ppl&&D.ppl[t]&&Date.now()-D.ppl[t].at<6*3600e3?D.ppl[t].n:0),paidAt:status==='paid'?Date.now():0,upd:Date.now()};
   D.bills.push(b);b.o.forEach(u=>{if(D.orders[u])D.orders[u].bill=b.id});delete D.breq[t];
   if(status==='paid')closeTable(t,b);save();push();dbPut(b);return b}
 function payBill(b,mode){b.status='paid';b.mode=mode||b.mode;b.paidAt=Date.now();b.upd=Date.now();closeTable(b.t,b);tone(SND.bill);save();push();dbPut(b)}
@@ -686,7 +686,7 @@ function prepaidClose(t){const oo=openOrders(t).filter(o=>!o.bill);if(!oo.length
   const m=new Map();oo.forEach(o=>o.L.forEach(l=>{const d=byId[l.id]||{n:l.n||l.id};const r=m.get(l.id)||{id:l.id,n:d.n,ot:'',q:0,a:0,v:0};r.q+=l.q;r.a+=lineAmt(l);m.set(l.id,r)}));
   const L=[...m.values()],tot=oo.reduce((a,o)=>a+(o.tt||o.L.reduce((b,l)=>b+lineAmt(l),0)),0);
   D.seq+=1;const n=D.seq,no=billNo(n);
-  const b={id:no.replace(/\//g,'-'),no,n,fy:fy(Date.now()),t,at:Date.now(),o:oo.map(o=>o.uid),L,sub:tot,combo:0,disc:0,dP:0,cgst:0,sgst:0,rate:0,ro:0,tot,mode:'upi',status:'paid',names:[...(liveTables().get(t)?.names||[])],paidAt:Date.now(),upd:Date.now(),pre:1};
+  const b={id:no.replace(/\//g,'-'),no,n,fy:fy(Date.now()),t,at:Date.now(),o:oo.map(o=>o.uid),L,sub:tot,combo:0,disc:0,dP:0,cgst:0,sgst:0,rate:0,ro:0,tot,mode:'upi',status:'paid',names:[...(liveTables().get(t)?.names||[])],pp:(D.ppl&&D.ppl[t]&&Date.now()-D.ppl[t].at<6*3600e3?D.ppl[t].n:0),paidAt:Date.now(),upd:Date.now(),pre:1};
   D.bills.push(b);b.o.forEach(u=>{if(D.orders[u])D.orders[u].bill=b.id});delete D.breq[t];closeTable(t,b);tone(SND.bill);save();push();dbPut(b);
   closeDr();toast('done',t,`Table ${t} · paid online ${rs(tot)}`,'Saved in Bills · clear the table when they leave');paint()}
 const QUICK=['Your order is ready. Please collect it from the counter','Your food is on its way','5 more minutes, sorry for the wait','Sorry, one item is finished. Please pick another','Please pay at the counter','Thank you for coming!'];

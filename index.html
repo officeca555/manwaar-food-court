@@ -1926,6 +1926,7 @@ html .intro .shutter .nm{margin-top:calc(var(--w)*.2 + 14px)!important}
    <div class="mwp-hd"><span class="mwp-lock">🔒</span><small>Secure payment · ${label}</small><b>${R(amount)}</b><em>Pay first · your order goes to the kitchen right after</em></div>
    <div class="mwp-lbl">Cooking preferences</div><div class="mwp-spice" role="radiogroup">${['Mild','Medium','Spicy'].map((x,i)=>`<button data-sp="${x}" class="${i===1?'on':''}">${['🌶','🌶🌶','🌶🌶🌶'][i]} ${x}</button>`).join('')}</div><div class="mwp-chips">${['Less oil','No onion','No garlic','Less sugar','Jain','Extra crispy'].map(x=>`<button data-nt="${x}">${x}</button>`).join('')}</div><div class="mwp-lbl">Pay with UPI</div><div class="mwp-apps">${APPS.map(a=>`<button data-pm="${a[1]}"><i style="background:${a[2]}">${a[3]}</i><span>${a[1]}</span></button>`).join('')}</div>
    <div class="mwp-lbl">Other</div><div class="mwp-row"><button data-pm="Card"><i>💳</i><span>Debit / credit card</span><em>›</em></button><button data-pm="UPI ID"><i>@</i><span>Pay by UPI ID</span><em>›</em></button></div>
+   <div class="mwp-lbl">Bill on WhatsApp <span style="opacity:.7;text-transform:none;letter-spacing:0">(optional)</span></div><div class="mwp-cu"><input id="mwpNm" maxlength="40" autocomplete="name" placeholder="Your name"><input id="mwpPh" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="WhatsApp number"></div><label class="mwp-ok"><input type="checkbox" id="mwpOk"> Also send me offers from the food court</label>
    <p class="mwp-note">Demo payment · no money is charged in this prototype</p></div>`;
   document.body.appendChild(w);requestAnimationFrame(()=>w.classList.add('on'));
   const close=ok=>{w.classList.remove('on');setTimeout(()=>w.remove(),300);ok?res({note:(sp!=='Medium'||nts.size)?['🌶 '+sp,...nts].join(' · '):''}):rej(new Error('cancel'))};
@@ -1934,13 +1935,16 @@ html .intro .shutter .nm{margin-top:calc(var(--w)*.2 + 14px)!important}
    const spb=e.target.closest('[data-sp]');if(spb){sp=spb.dataset.sp;w.querySelectorAll('[data-sp]').forEach(x=>x.classList.toggle('on',x===spb));return}
    const ntb=e.target.closest('[data-nt]');if(ntb){const v=ntb.dataset.nt;nts.has(v)?nts.delete(v):nts.add(v);ntb.classList.toggle('on',nts.has(v));return}
    const b=e.target.closest('[data-pm]');if(!b)return;const pm=b.dataset.pm;const sh=w.querySelector('.mwp-sh');
+   const cu={name:((w.querySelector('#mwpNm')||{}).value||'').trim(),phone:((w.querySelector('#mwpPh')||{}).value||'').replace(/\D/g,''),ok:!!(w.querySelector('#mwpOk')||{}).checked};
    sh.innerHTML=`<div class="mwp-st"><span class="mwp-spin"></span><b>Waiting for ${pm}…</b><small>Approve ${R(amount)} in your app</small></div>`;
    setTimeout(()=>{sh.innerHTML=`<div class="mwp-st ok"><span class="mwp-tick"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg></span><b>Paid ${R(amount)}</b><small>via ${pm} · sending to the kitchen…</small>${(()=>{const a=window.mwAd&&window.mwAd('pay');return a?`<a class="mwp-ad" ${a.h?`href="${a.h}"`:''} data-adk="${String(a.k).replace(/[^a-z0-9_-]/g,'')}" data-ads="pay"><span>Sponsored</span><b>${a.t}</b><em>${a.s}</em></a>`:''})()}</div>`;try{navigator.vibrate&&navigator.vibrate([30,40,60])}catch(_){}
+    try{if(cu.phone.length===10&&window.mwCust)window.mwCust(Object.assign(cu,{amount:amount,label:label,pm:pm}))}catch(_){}
     setTimeout(()=>close(true),2300)},1700)});
  })};
 })();
 </script>
 <style>
+.mwp-cu{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mwp-cu input{height:42px;border-radius:12px;border:1px solid rgba(227,196,122,.45);background:rgba(255,240,210,.08);color:#FFF3DA;padding:0 12px;font-size:14px;min-width:0}.mwp-cu input::placeholder{color:#D9BE8A;opacity:.8}.mwp-ok{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:12px;color:#F0DDBF}.mwp-ok input{accent-color:#E9C27A;width:16px;height:16px}
 .mwpay{position:fixed;inset:0;z-index:9000;background:rgba(10,4,6,0);display:flex;align-items:flex-end;justify-content:center;transition:background .3s}
 .mwpay.on{background:rgba(10,4,6,.62)}
 .mwp-sh{position:relative;width:min(520px,100vw);padding:20px 18px calc(18px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;background:radial-gradient(120% 70% at 50% 0%,#8E1B2E,#4A0A16 70%);border-top:2px solid #C9A04A;color:#FFF3DA;transform:translateY(100%);transition:transform .35s cubic-bezier(.2,.8,.2,1);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -5078,6 +5082,7 @@ function setMode(k,m){var o=ssGet('mw_mode',{});o[k]=m;ssSet('mw_mode',o)}
 function modeOf(k){return (ssGet('mw_mode',{})||{})[k]||''}
 /* takeaway orders are marked on the ticket, so the outlet sees "Takeaway" and the table counter skips them */
 window.__mwHook=function(id,t){if(!t||(t.st|0)!==0||t.ta)return t;try{if(F().T&&F().T.has(id))return t}catch(e){}
+  var pn=ppl();if(pn)t=Object.assign({},t,{pp:pn});
   if(modeOf(t.o)==='ta')return Object.assign({},t,{ta:1,note:('🛍 Takeaway'+(t.note?' · '+t.note:'')).slice(0,120)});return t};
 
 /* ---------- open a brand the normal way ---------- */

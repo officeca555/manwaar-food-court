@@ -27,6 +27,10 @@
     {
       "source": "/ad/:k/:key",
       "destination": "/"
+    },
+    {
+      "source": "/insights",
+      "destination": "/insights.html"
     }
   ],
   "headers": [

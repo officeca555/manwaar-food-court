@@ -188,7 +188,12 @@ function route(){var h=location.hash||'';var m=h.match(/^#ad=([a-z0-9_-]+)\.([a-
   if(m){openReport(m[1],m[2]);return}if(h==='#ads'){openAdmin();return}if(wrap)closePage()}
 addEventListener('hashchange',route);
 (function(){var p=location.pathname.replace(/^\/+|\/+$/g,'');var m=p.match(/^ad\/([a-z0-9_-]+)\/([a-z0-9]+)$/);if(m)history.replaceState(null,'','/#ad='+m[1]+'.'+m[2]);else if(p==='ads')history.replaceState(null,'','/#ads')})();
+/* guest left a WhatsApp number at payment: save it privately (the website itself cannot read it back) */
+window.mwCust=function(c){try{var C=window.MW_SUPABASE;if(!C||!C.url||!c||!/^[6-9]\d{9}$/.test(c.phone))return;var tm=String(c.label||'').match(/Table\s*(\d+)/i)||String(location.hash).match(/t(?:able)?-(\d+)/);
+  fetch(C.url+'/rest/v1/rpc/add_customer',{method:'POST',keepalive:true,headers:{apikey:C.key,Authorization:'Bearer '+C.key,'Content-Type':'application/json'},
+    body:JSON.stringify({p_phone:c.phone,p_name:c.name||'',p_ok:!!c.ok,p_src:String(c.label||'').replace(/\s*·\s*Table.*$/,'').slice(0,40),p_tbl:tm?tm[1]:'',p_amount:Math.round(+c.amount||0)})}).catch(function(){})}catch(e){}};
+
 /* a shortcut on the mall dashboard */
-setInterval(function(){var m=document.querySelector('.mxact');if(m&&!m.querySelector('[data-adlink]')){var x=document.createElement('a');x.className='btn ghost';x.href='#ads';x.setAttribute('data-adlink','');x.textContent='📣 Ad space';m.insertBefore(x,m.firstChild)}},1000);
+setInterval(function(){var m=document.querySelector('.mxact');if(m&&!m.querySelector('[data-adlink]')){var x=document.createElement('a');x.className='btn ghost';x.href='#ads';x.setAttribute('data-adlink','');x.textContent='📣 Ad space';m.insertBefore(x,m.firstChild);var y=document.createElement('a');y.className='btn ghost';y.href='/insights';y.setAttribute('data-adlink','');y.textContent='📊 Insights';m.insertBefore(y,m.firstChild)}},1000);
 load();setTimeout(route,50);
 })();
