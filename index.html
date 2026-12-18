@@ -5,6 +5,7 @@
 <script>(function(){var p=location.pathname.replace(/^\/+|\/+$/g,'');if(p&&!location.hash&&/^(t-\d+(\/[a-z0-9-]+)?|outlet-[a-h]|mall|display)$/.test(p))history.replaceState(null,'','/'+location.search+'#'+p)})();</script>
 <script src="/config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="/ads.js" defer></script>
 <script src="/supa-shim.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -15,7 +16,9 @@ window.__BMK=bk();if(window.__BMK){var r=document.documentElement;r.classList.ad
 window.__sw=function(k){var s=document.currentScript.previousElementSibling;s.media=((k==='ba')===!!window.__BMK)?'all':'not all'};
 addEventListener('hashchange',function(){if(bk()!==window.__BMK){document.documentElement.classList.add('nxgo');location.reload()}})})()</script>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<style>html:not(.bm) body>.app,html:not(.bm) body>dialog{display:none!important}html.bm #fcapp,html.bm #toasts,html.bm .fx-canvas{display:none!important}</style>
+<style>html:not(.bm) body>.app,html:not(.bm) body>dialog{display:none!important}html.bm #fcapp,html.bm #toasts,html.bm .fx-canvas{display:none!important}
+.kadsp .kcl{position:relative}.kadsm{position:absolute;top:6px;left:6px;font-size:9px;letter-spacing:.12em;text-transform:uppercase;background:rgba(0,0,0,.55);color:#fff;padding:3px 6px;border-radius:6px}
+</style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style data-fc>
@@ -1932,7 +1935,7 @@ html .intro .shutter .nm{margin-top:calc(var(--w)*.2 + 14px)!important}
    const ntb=e.target.closest('[data-nt]');if(ntb){const v=ntb.dataset.nt;nts.has(v)?nts.delete(v):nts.add(v);ntb.classList.toggle('on',nts.has(v));return}
    const b=e.target.closest('[data-pm]');if(!b)return;const pm=b.dataset.pm;const sh=w.querySelector('.mwp-sh');
    sh.innerHTML=`<div class="mwp-st"><span class="mwp-spin"></span><b>Waiting for ${pm}…</b><small>Approve ${R(amount)} in your app</small></div>`;
-   setTimeout(()=>{sh.innerHTML=`<div class="mwp-st ok"><span class="mwp-tick"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg></span><b>Paid ${R(amount)}</b><small>via ${pm} · sending to the kitchen…</small>${(()=>{const a=window.mwAd&&window.mwAd('pay');return a?`<a class="mwp-ad" ${a.h?`href="${a.h}"`:''}><span>Sponsored</span><b>${a.t}</b><em>${a.s}</em></a>`:''})()}</div>`;try{navigator.vibrate&&navigator.vibrate([30,40,60])}catch(_){}
+   setTimeout(()=>{sh.innerHTML=`<div class="mwp-st ok"><span class="mwp-tick"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg></span><b>Paid ${R(amount)}</b><small>via ${pm} · sending to the kitchen…</small>${(()=>{const a=window.mwAd&&window.mwAd('pay');return a?`<a class="mwp-ad" ${a.h?`href="${a.h}"`:''} data-adk="${String(a.k).replace(/[^a-z0-9_-]/g,'')}" data-ads="pay"><span>Sponsored</span><b>${a.t}</b><em>${a.s}</em></a>`:''})()}</div>`;try{navigator.vibrate&&navigator.vibrate([30,40,60])}catch(_){}
     setTimeout(()=>close(true),2300)},1700)});
  })};
 })();
@@ -1969,11 +1972,13 @@ html .intro .shutter .nm{margin-top:calc(var(--w)*.2 + 14px)!important}
 <script>
 /* ===== shared: ads, nutrition, notes ===== */
 window.MW_ADS=[
- {k:'ysc',img:'img/t/ad-ysc.webp',t:'Your Startup CA',s:'Start, fund & grow your business',c:'Call now',h:'tel:6350651667'},
- {k:'byv',img:'img/t/ad-byv.webp',t:'Book Your Vibe',s:'Game first, food after. Book it BYV pe.',c:'Book a slot',noText:1},
- {k:'ncm',img:'img/t/ad-ncm.webp',t:'Nexus Celebration Mall',s:'Shop · Dine · Watch, all under one roof',c:'Explore'},
+ {k:'ysc',img:'img/t/ad-ysc.webp',t:'Your Startup CA',s:'Start, fund & grow your business',c:'Call now',h:'tel:6350651667',slots:['banner','home','cart','track','pay','tv']},
+ {k:'byv',img:'img/t/ad-byv.webp',t:'Book Your Vibe',s:'Game first, food after. Book it BYV pe.',c:'Book a slot',noText:1,slots:['banner','home','cart','track','pay','tv']},
+ {k:'ncm',img:'img/t/ad-ncm.webp',t:'Nexus Celebration Mall',s:'Shop · Dine · Watch, all under one roof',c:'Explore',slots:['banner','home','cart','track','pay','tv']},
  {k:'you',t:'Your brand here',s:'Reach every table in the food court',c:'Advertise with us',h:'tel:6350651667',house:1}];
-window.mwAd=function(slot){const L=window.MW_ADS;const off={home:0,cart:1,track:2,pay:3,tv:0}[slot]||0;return L[(Math.floor(Date.now()/45000)+off)%L.length]};
+window.mwAdLive=function(a,slot){if(!a||a.on===false)return false;if(a.until&&Date.now()>new Date(a.until+'T23:59:59').getTime())return false;if(a.from&&Date.now()<new Date(a.from+'T00:00:00').getTime())return false;return !a.slots||a.slots.indexOf(slot)>=0};
+window.mwAd=function(slot){const all=window.MW_ADS||[];let L=all.filter(a=>!a.house&&window.mwAdLive(a,slot));const H=all.find(a=>a.house)||{k:'you',t:'Your brand here',s:'Reach every table in the food court',c:'Advertise with us',h:'tel:6350651667',house:1};
+  if(!L.length)return H;const off={home:0,cart:1,track:2,pay:3,tv:0}[slot]||0;return L[(Math.floor(Date.now()/45000)+off)%L.length]};
 window.mwNut=function(name,k){const n=String(name).toLowerCase();const T=[[/chicken/,650,42],[/paneer/,600,24],[/choley bhature|bhature/,780,20],[/kulcha|naan/,560,15],[/rajma|choley rice|rice/,520,16],[/thali/,850,24],[/burger/,520,14],[/sub/,400,14],[/pan pizza/,850,30],[/pizza|margherita/,700,28],[/momo/,350,12],[/noodle|maggi/,450,10],[/quesadilla/,480,18],[/popper/,380,12],[/croissant/,330,7],[/toast/,320,10],[/bowl/,460,12],[/lassi/,260,8],[/shikanji|lemon/,90,0],[/smoothie|electrolyte|popeye|monkey|fig/,280,7],[/shake|nutella|biscoff/,450,10],[/coffee/,250,7],[/chocolate/,330,9],[/jamun/,300,4],[/cheesecake|leches|cake|cookie|dessert/,400,6]];
   for(const [r,kc,p] of T)if(r.test(n))return [k||kc,p];return [k||400,10]};
 window.mwNutLine=function(arr){let kc=0,pr=0;arr.forEach(([n,q,k])=>{const [a,b]=window.mwNut(n,k);kc+=a*q;pr+=b*q});if(!kc)return '';
@@ -4384,7 +4389,7 @@ const ITEMS=[
  {id:'h17',o:'h',n:'Tres Leches',d:'Sponge cake soaked in three kinds of milk',p:260,v:1,im:'tres-leches'},
  {id:'h18',o:'h',n:'Blueberry Cheesecake',d:'Creamy baked cheesecake, blueberry topping',p:290,v:1,im:'cheesecake'},
  {id:'h19',o:'h',n:'Choco Chip Cookies',d:'Eggless, chewy, baked fresh · 2 pcs',p:150,v:1,im:'cookies'}];
-const OBY=Object.fromEntries(OUT.map(o=>[o.k,o])),IBY=Object.fromEntries(ITEMS.map(i=>[i.id,i]));window.__FCD={ITEMS,OBY,IBY,get ss(){return ss},get T(){return S.T},cart:()=>cartSum().L.map(([id,q])=>[id,q,'',IBY[id].n,priceOf(id)]),ppl:()=>{try{return +ss.get('ppl',0)||0}catch(e){return 0}}};
+const OBY=Object.fromEntries(OUT.map(o=>[o.k,o])),IBY=Object.fromEntries(ITEMS.map(i=>[i.id,i]));window.__FCD={redraw:()=>{try{render()}catch(e){}},ITEMS,OBY,IBY,get ss(){return ss},get T(){return S.T},cart:()=>cartSum().L.map(([id,q])=>[id,q,'',IBY[id].n,priceOf(id)]),ppl:()=>{try{return +ss.get('ppl',0)||0}catch(e){return 0}}};
 const BASE=Object.fromEntries(ITEMS.map(i=>[i.id,i.p]));
 const STEPS=['New','Preparing','Ready','Collected'];
 const THEMES=[['','Classic'],['diwali','Diwali'],['holi','Holi'],['christmas','Christmas'],['newyear','New Year']];
@@ -4601,12 +4606,14 @@ const banBg=o=>`background-image:linear-gradient(100deg,var(--bc) 44%,rgba(0,0,0
 const ACAP={h:'Croissants & Shakes',f:'Amritsari Kulcha',g:'Premium Shakes',a:'Burgers & Fries',b:'Wood-fired Pizza',c:'Momos & Noodles',d:'Rajasthani Thali',e:'Coffee & Desserts'};
 const ARCH='<svg class="afr" viewBox="0 0 100 128" preserveAspectRatio="none" aria-hidden="true"><path d="M0 128 V30 Q0 18 14 15 Q30 12 38 7 Q45 3 50 0 Q55 3 62 7 Q70 12 86 15 Q100 18 100 30 V128 Z" fill="#C9A04A"/><path d="M2.5 125.5 V31 Q2.5 20.5 15 18 Q31 15 39.5 10 Q46 6.5 50 3.6 Q54 6.5 60.5 10 Q69 15 85 18 Q97.5 20.5 97.5 31 V125.5 Z" fill="url(#acg)"/><path d="M6 122 V32 Q6 23.5 16.5 21.5 Q32 18.5 41 13.5 Q47 10 50 8 Q53 10 59 13.5 Q68 18.5 83.5 21.5 Q94 23.5 94 32 V122 Z" fill="none" stroke="#E3C47A" stroke-width=".7" vector-effect="non-scaling-stroke" opacity=".85"/><defs><radialGradient id="acg" cx=".5" cy=".35" r=".8"><stop offset="0" stop-color="#8F1D30"/><stop offset="1" stop-color="#560C1A"/></radialGradient></defs></svg>';
 
-const MWB=[{t:'Wood-Fired<br>Pizza Fest',c:'Order Now',a:'data-f="b"',img:'img/t/mw-pizza.webp',k:'pz'},
- {t:'Your Startup CA',s:'Start, fund &amp; grow your business',c:'Call now',a:'href="tel:6350651667"',img:'img/t/ad-ysc.webp',k:'po'},
- {t:'Game first,<br>food after',s:'Book it BYV pe.',c:'Book a slot',a:'',img:'img/t/ad-byv.webp',k:'po byv'},
- {t:'Nexus Celebration Mall',s:'Shop · Dine · Watch',c:'Explore',a:'',img:'img/t/ad-ncm.webp',k:'po'}];
-function mwBanner(){return `<div class="mwbn" id="mwBn">${MWB.map((x,k)=>{const tag=x.a.startsWith('href')?'a':(x.a?'button':'div');return `<${tag} class="mwsl ${x.k} ${k===MWN?'on':''}" ${x.a}><span class="mwim" style="background-image:url(${x.img})"></span><span class="mwtx"><b>${x.t}</b>${x.s?`<small>${x.s}</small>`:''}<span class="mwcta">${x.c} →</span></span>${k?'<span class="mwsp">Sponsored</span>':''}</${tag}>`}).join('')}</div><div class="mwdots" id="mwDots">${MWB.map((_,k)=>`<i class="${k===MWN?'on':''}"></i>`).join('')}</div>`}
-let MWN=0;function mwShow(n){const b=document.getElementById('mwBn');if(!b)return;MWN=(n+MWB.length)%MWB.length;b.querySelectorAll('.mwsl').forEach((x,k)=>x.classList.toggle('on',k===MWN));document.querySelectorAll('#mwDots i').forEach((x,k)=>x.classList.toggle('on',k===MWN))}
+const MWB=[{id:'forno-fest',t:'Wood-Fired<br>Pizza Fest',c:'Order Now',a:'data-f="b"',img:'img/t/mw-pizza.webp',k:'pz'},
+ {id:'ysc',t:'Your Startup CA',s:'Start, fund &amp; grow your business',c:'Call now',a:'href="tel:6350651667"',img:'img/t/ad-ysc.webp',k:'po'},
+ {id:'byv',t:'Game first,<br>food after',s:'Book it BYV pe.',c:'Book a slot',a:'',img:'img/t/ad-byv.webp',k:'po byv'},
+ {id:'ncm',t:'Nexus Celebration Mall',s:'Shop · Dine · Watch',c:'Explore',a:'',img:'img/t/ad-ncm.webp',k:'po'}];
+function mwBannerList(){const sp=(window.MW_ADS||[]).filter(a=>!a.house&&a.img&&window.mwAdLive(a,'banner')).map(a=>({id:a.k,t:esc(a.t),s:esc(a.s||''),c:esc(a.c||'Know more'),a:a.h?`href="${esc(a.h)}"${/^https?:/.test(a.h)?' target="_blank" rel="noopener"':''}`:'',img:a.img,k:'po'}));
+  return window.MW_ADS_LOADED?[MWB[0]].concat(sp):MWB}
+function mwBanner(){const MWB=mwBannerList();if(MWN>=MWB.length)MWN=0;return `<div class="mwbn" id="mwBn">${MWB.map((x,k)=>{const tag=x.a.startsWith('href')?'a':(x.a?'button':'div');return `<${tag} class="mwsl ${x.k} ${k===MWN?'on':''}" ${x.a} data-adk="${esc(x.id||x.k)}" data-ads="banner"><span class="mwim" style="background-image:url(${x.img})"></span><span class="mwtx"><b>${x.t}</b>${x.s?`<small>${x.s}</small>`:''}<span class="mwcta">${x.c} →</span></span>${k?'<span class="mwsp">Sponsored</span>':''}</${tag}>`}).join('')}</div><div class="mwdots" id="mwDots">${MWB.map((_,k)=>`<i class="${k===MWN?'on':''}"></i>`).join('')}</div>`}
+let MWN=0;function mwShow(n){const b=document.getElementById('mwBn');if(!b)return;const N=b.querySelectorAll('.mwsl').length||1;MWN=(n+N)%N;b.querySelectorAll('.mwsl').forEach((x,k)=>x.classList.toggle('on',k===MWN));document.querySelectorAll('#mwDots i').forEach((x,k)=>x.classList.toggle('on',k===MWN))}
 setInterval(()=>{if(!document.hidden&&document.getElementById('mwBn'))mwShow(MWN+1)},4500);
 document.addEventListener('touchstart',e=>{const b=e.target.closest&&e.target.closest('#mwBn');window.__mwx=b?e.touches[0].clientX:null},{passive:true});
 document.addEventListener('touchend',e=>{if(window.__mwx==null)return;const d=e.changedTouches[0].clientX-window.__mwx;window.__mwx=null;if(Math.abs(d)>40)mwShow(MWN+(d<0?1:-1))},{passive:true});
@@ -4653,7 +4660,7 @@ if(!window.__ADT){window.__ADT=1;let hold=0,sx=null;
  document.addEventListener('touchend',e=>{if(sx==null)return;const d=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(d)>40){hold=Date.now();adGo(window.__AD+(d<0?1:-1))}},{passive:true});}
 function dashHtml(){const real=OUT.filter(o=>o.tm),rest=OUT.filter(o=>!o.tm);
   return moodLayer()+festBanner()+`
-  ${reorderHtml()}<div class="hdiv" id="brands"><i></i><span>Our Kitchens</span><i></i></div><div class="hgrid">${[...real,...rest].map(acard).join('')}<a class="kc kad" href="tel:6350651667" aria-label="Your ad here, call to advertise"><span class="kcl kadp"><small>Sponsored</small><b>Your<br>Ad Here</b><em>Reach every table</em><i>Advertise →</i></span><span class="kcf"><span>Call 63506 51667</span></span></a></div>${flameHtml()}${sponsCard()}${lbHtml(false)}
+  ${reorderHtml()}<div class="hdiv" id="brands"><i></i><span>Our Kitchens</span><i></i></div><div class="hgrid">${[...real,...rest].map(acard).join('')}${adTile()}</div>${flameHtml()}${sponsCard()}${lbHtml(false)}
   <div class="shd"><h2>Offers</h2><span class="soft">Sample offers</span></div><div class="offs"><div class="off" style="--oc:#D2552B"><small>Book Your Vibe players</small><b>₹50 off</b><span>at the food court after your game</span><i style="background-image:url(img/garlic-toast.webp)"></i></div><div class="off" style="--oc:#6E46C2"><small>Mix &amp; match</small><b>One tray</b><span>A croissant here, a kulcha there. Order from every brand without leaving your table.</span><i style="background-image:url(img/croissant.webp)"></i></div></div>
   <div class="shd"><h2>Popular foods</h2></div><div class="cats">${CATS.map(([k,n,im])=>`<button data-f="cat:${k}"><span style="background-image:url(img/t/${im}.webp)"></span>${esc(n)}</button>`).join('')}</div>
   
@@ -4878,10 +4885,13 @@ function tablesToClean(){const tb=(S.cfg.tables&&typeof S.cfg.tables==='object')
   return out.sort((a,b)=>a.since-b.since)}
 function cleanHtml(big){const L=tablesToClean();return `<section class="${big?'clnb':'mxp'}" ${big?'':'style="margin-top:14px"'}><div class="mxph"><h2>🧹 Tables to clean</h2><span>${L.length?L.length+' waiting':'All clean'}</span></div>
   ${L.length?`<div class="clns">${L.map(x=>`<div class="cln"><b>T${esc(x.t)}</b><small>${x.why} · ${Math.max(0,Math.round((Date.now()-x.since)/60e3))} min</small>${big?'':`<button class="btn" data-clean="${esc(x.t)}">Cleaned ✓</button>`}</div>`).join('')}</div>`:'<p class="mute sm">No tables waiting. Tables show here 5 minutes after the bill is done, or when guests tap "We\'re leaving".</p>'}</section>`}
-function sponsCard(){const a=window.mwAd('home');if(a.house)return `<a class="spc house" href="${a.h}"><span class="spt">Sponsored slot</span><b>${a.t}</b><em>${a.s}</em><span class="spb">${a.c} →</span></a>`;
-  return `<a class="spc" ${a.h?`href="${a.h}"`:''} style="background-image:url(${a.img})"><span class="spt">Sponsored</span>${a.noText?'':`<b>${a.t}</b><em>${a.s}</em>`}<span class="spb">${a.c} →</span></a>`}
-function sponsStrip(slot){const a=window.mwAd(slot);return `<a class="sps" ${a.h?`href="${a.h}"`:''}>${a.img?`<span class="spi" style="background-image:url(${a.img})"></span>`:'<span class="spi house">📣</span>'}<span class="spx"><small>Sponsored</small><b>${a.t}</b><em>${a.s}</em></span><span class="spg">›</span></a>`}
-function sponsTV(){const a=window.mwAd('tv');return a.img?`<div class="sptv" style="background-image:url(${a.img})"><span class="spt">Sponsored</span>${a.noText?'':`<div><b>${a.t}</b><em>${a.s}</em></div>`}</div>`:`<div class="sptv house"><span class="spt">Sponsored slot</span><div><b>${a.t}</b><em>${a.s} · ${a.c}</em></div></div>`}
+function adTile(){const a=(window.MW_ADS||[]).filter(x=>!x.house&&x.img&&window.mwAdLive(x,'tile'))[0];
+  if(a)return `<a class="kc kad kadsp" ${a.h?`href="${esc(a.h)}"`:''} aria-label="${esc(a.t)}, sponsored" data-adk="${esc(a.k)}" data-ads="tile"><span class="kcl" style="background:#fff center/cover no-repeat url('${esc(a.img)}')"><small class="kadsm">Sponsored</small></span><span class="kcf"><span>${esc(a.c||a.t)} →</span></span></a>`;
+  return `<a class="kc kad" href="tel:6350651667" aria-label="Your ad here, call to advertise" data-adk="house-tile" data-ads="tile"><span class="kcl kadp"><small>Sponsored</small><b>Your<br>Ad Here</b><em>Reach every table</em><i>Advertise →</i></span><span class="kcf"><span>Call 63506 51667</span></span></a>`}
+function sponsCard(){const a=window.mwAd('home');if(a.house)return `<a class="spc house" href="${a.h}" data-adk="${esc(a.k)}" data-ads="home"><span class="spt">Sponsored slot</span><b>${a.t}</b><em>${a.s}</em><span class="spb">${a.c} →</span></a>`;
+  return `<a class="spc" ${a.h?`href="${a.h}"`:''} style="background-image:url(${a.img})" data-adk="${esc(a.k)}" data-ads="home"><span class="spt">Sponsored</span>${a.noText?'':`<b>${a.t}</b><em>${a.s}</em>`}<span class="spb">${a.c} →</span></a>`}
+function sponsStrip(slot){const a=window.mwAd(slot);return `<a class="sps" ${a.h?`href="${a.h}"`:''} data-adk="${esc(a.k)}" data-ads="${slot}">${a.img?`<span class="spi" style="background-image:url(${a.img})"></span>`:'<span class="spi house">📣</span>'}<span class="spx"><small>Sponsored</small><b>${a.t}</b><em>${a.s}</em></span><span class="spg">›</span></a>`}
+function sponsTV(){const a=window.mwAd('tv');return a.img?`<div class="sptv" style="background-image:url(${a.img})" data-adk="${esc(a.k)}" data-ads="tv"><span class="spt">Sponsored</span>${a.noText?'':`<div><b>${a.t}</b><em>${a.s}</em></div>`}</div>`:`<div class="sptv house" data-adk="${esc(a.k)}" data-ads="tv"><span class="spt">Sponsored slot</span><div><b>${a.t}</b><em>${a.s} · ${a.c}</em></div></div>`}
 function adInvHtml(){const S2=[['Header promo line','Top of every table menu · rotates every 4 s'],['Home sponsored banner','Below the kitchens on the home screen'],['Tray strip','Inside the order tray before payment'],['Payment success','Shown right after every payment'],['Order tracking card','While guests wait for their food'],['TV ready board','Big screen beside the order status']];
   return `<section class="mxp" style="margin-top:14px"><div class="mxph"><h2>📣 Ad inventory</h2><span>${S2.length} slots · sellable to brands</span></div><div class="adinv">${S2.map(([n,d],i)=>{const a=window.MW_ADS[i%window.MW_ADS.length];return `<div class="aiv"><b>${n}</b><small>${d}</small><span class="${a.house?'free':''}">${a.house?'Available · sell this slot':'Now: '+a.t}</span></div>`}).join('')}</div></section>`}
 setInterval(()=>{try{if(R.v==='mall'||R.v==='display')render()}catch(e){}},60000);
