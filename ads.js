@@ -6,7 +6,7 @@
 'use strict';
 var SB=function(){return window.__mwSB};
 var CFG=window.MW_SUPABASE||{};
-var SLOTS=[['banner','Top banner','The big slide at the top of every table menu'],['tile','Kitchen tile','A square in the "Our Kitchens" grid'],['home','Home card','Wide card under the kitchens'],['cart','Tray strip','Inside the tray, before paying'],['track','Order tracking','While guests wait for their food'],['pay','Payment screen','Shown while the payment goes through'],['tv','Ready board','The big TV screen with order numbers']];
+var SLOTS=[['banner','Top banner','The big slide at the top of every table menu'],['tile','Kitchen tile (now in top banner)','Shown as a slide in the top banner'],['home','Home card','Wide card under the kitchens'],['cart','Tray strip','Inside the tray, before paying'],['track','Order tracking','While guests wait for their food'],['pay','Payment screen','Shown while the payment goes through'],['tv','Ready board','The big TV screen with order numbers']];
 var SLOTN={};SLOTS.forEach(function(s){SLOTN[s[0]]=s[1]});
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function slug(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,28)||'ad'}
