@@ -1,10 +1,31 @@
 {
   "rewrites": [
-    { "source": "/counter", "destination": "/" },
-    { "source": "/table-:n", "destination": "/" },
-    { "source": "/:n(\\d+)", "destination": "/" }
+    {
+      "source": "/loyalty",
+      "destination": "/loyalty.html"
+    },
+    {
+      "source": "/counter",
+      "destination": "/"
+    },
+    {
+      "source": "/table-:n",
+      "destination": "/"
+    },
+    {
+      "source": "/:n(\\d+)",
+      "destination": "/"
+    }
   ],
   "headers": [
-    { "source": "/(img|tex)/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] }
+    {
+      "source": "/(img|tex)/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    }
   ]
 }

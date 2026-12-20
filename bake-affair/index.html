@@ -3025,5 +3025,6 @@ window.mwCust=function(c){try{var C=window.MW_SUPABASE;if(!C||!C.url||!c||!/^[6-
   fetch(C.url+'/rest/v1/rpc/add_customer',{method:'POST',keepalive:true,headers:{apikey:C.key,Authorization:'Bearer '+C.key,'Content-Type':'application/json'},
     body:JSON.stringify({p_phone:c.phone,p_name:c.name||'',p_ok:!!c.ok,p_src:String(c.label||'').replace(/\s*·\s*Table.*$/,'').slice(0,40),p_tbl:tm?tm[1]:'',p_amount:Math.round(+c.amount||0)})}).then(function(){return fetch(C.url+'/functions/v1/wa-notify',{method:'POST',headers:{apikey:C.key,Authorization:'Bearer '+C.key,'Content-Type':'application/json'},body:JSON.stringify({kind:'bill',phone:c.phone})})}).catch(function(){})}catch(e){}};
 </script>
+<script src="/loyalty.js"></script>
 </body>
 </html>
