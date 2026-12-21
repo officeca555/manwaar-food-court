@@ -1,5 +1,7 @@
 # Amritsari Express table menu (Manwaar), React + TypeScript
 
+Live: https://amritsari-express-menu.vercel.app/t-5
+
 This is the same menu as https://manwaar-food-court.vercel.app/t-5/f and looks and works exactly the same:
 
 - the opening doors
